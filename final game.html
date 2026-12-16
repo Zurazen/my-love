@@ -1,0 +1,2904 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pulau Kecil 19 - Mini RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-paper-dark: #e8dec8;
+      --ink: #2b211a;
+      --ink-muted: #6b5a4c;
+      --accent: #c4533b;
+      --accent-dark: #8f3724;
+      --sage: #4d7352;
+      --gold: #d99b38;
+      --border-dark: #2b211a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #67a8b0;
+      font-family: 'VT323', monospace;
+      color: var(--ink);
+    }
+
+    #pixel-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .pixel-box {
+      background: var(--bg-paper);
+      border: 3px solid var(--border-dark);
+      box-shadow:
+        inset -3px -3px 0px var(--bg-paper-dark),
+        inset 3px 3px 0px #ffffff,
+        5px 5px 0px rgba(43, 33, 26, 0.35);
+    }
+
+    .pixel-btn {
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      background: var(--bg-paper);
+      color: var(--ink);
+      border: 3px solid var(--border-dark);
+      box-shadow:
+        inset -2px -2px 0px var(--bg-paper-dark),
+        inset 2px 2px 0px #ffffff,
+        3px 3px 0px rgba(43, 33, 26, 0.35);
+      padding: 7px 11px;
+      cursor: pointer;
+      transition: transform 0.05s steps(1);
+    }
+
+    .pixel-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow:
+        inset 2px 2px 0px var(--bg-paper-dark),
+        1px 1px 0px rgba(43, 33, 26, 0.35);
+    }
+
+    .pixel-btn-primary {
+      background: var(--accent);
+      color: #fffaf0;
+      box-shadow:
+        inset -2px -2px 0px var(--accent-dark),
+        inset 2px 2px 0px #e0765e,
+        3px 3px 0px rgba(43, 33, 26, 0.4);
+    }
+
+    .pixel-btn-primary:active {
+      box-shadow: inset 2px 2px 0px var(--accent-dark);
+    }
+
+    .pixel-btn-sage {
+      background: var(--sage);
+      color: #fffaf0;
+      box-shadow:
+        inset -2px -2px 0px #365239,
+        inset 2px 2px 0px #6d9972,
+        3px 3px 0px rgba(43, 33, 26, 0.4);
+    }
+
+    #hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    #hud-top.visible {
+      opacity: 1;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    /* Pokémon-style Overworld RPG Notification Banner */
+    #rpg-toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      max-width: 420px;
+      width: calc(100% - 28px);
+      background: var(--bg-paper);
+      border: 3px solid var(--border-dark);
+      box-shadow:
+        inset -2px -2px 0px var(--bg-paper-dark),
+        inset 2px 2px 0px #ffffff,
+        4px 4px 0px rgba(43, 33, 26, 0.4);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    #rpg-toast-text {
+      font-size: 19px;
+      line-height: 1.25;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    #rpg-toast-badge {
+      font-family: 'Silkscreen', monospace;
+      font-size: 9px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    #hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    #hud-bottom.visible {
+      opacity: 1;
+    }
+
+    /* Mobile-friendly Touch D-Pad */
+    .dpad-wrapper {
+      pointer-events: auto;
+      touch-action: none;
+      padding: 4px;
+      background: rgba(43, 33, 26, 0.16);
+      border-radius: 6px;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 3px;
+    }
+
+    @media (min-width: 768px) {
+      .dpad-grid {
+        grid-template-columns: repeat(3, 38px);
+        grid-template-rows: repeat(3, 38px);
+      }
+    }
+
+    .dpad-btn {
+      font-family: 'Silkscreen', monospace;
+      font-size: 14px;
+      background: rgba(247, 241, 227, 0.94);
+      color: var(--ink);
+      border: 2.5px solid var(--border-dark);
+      box-shadow:
+        inset -2px -2px 0px var(--bg-paper-dark),
+        inset 2px 2px 0px #ffffff,
+        2px 2px 0px rgba(43, 33, 26, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      touch-action: none;
+    }
+
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: #e2d4b7;
+      transform: translate(1px, 1px);
+      box-shadow: inset 2px 2px 0px #c9b999;
+    }
+
+    .dpad-center {
+      background: rgba(232, 222, 200, 0.85);
+      border: 2.5px solid var(--border-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad-center::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--ink-muted);
+      opacity: 0.45;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    #interact-btn {
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: bold;
+    }
+
+    #final-letter-btn {
+      box-shadow:
+        inset -2px -2px 0px #365239,
+        inset 2px 2px 0px #6d9972,
+        0 0 0 3px #ffe28a,
+        3px 3px 0px rgba(43, 33, 26, 0.4);
+    }
+
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(38, 30, 24, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #intro-overlay.hidden {
+      display: none;
+    }
+
+    .intro-card {
+      max-width: 440px;
+      width: 100%;
+      padding: 22px;
+    }
+
+    .intro-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+
+    .stamp-pixel {
+      border: 2px dashed var(--accent);
+      color: var(--accent);
+      padding: 2px 6px;
+    }
+
+    #intro-title {
+      font-family: 'Silkscreen', monospace;
+      font-size: 16px;
+      line-height: 1.45;
+      margin: 0 0 12px 0;
+      color: var(--ink);
+    }
+
+    #intro-subtitle {
+      font-size: 20px;
+      line-height: 1.4;
+      color: #47392e;
+      margin: 0 0 20px 0;
+    }
+
+    .intro-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 2px dashed rgba(43, 33, 26, 0.25);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(28, 22, 18, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-window {
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      position: relative;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border-dark);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .modal-tag {
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      color: var(--accent);
+    }
+
+    .close-x {
+      font-family: 'Silkscreen', monospace;
+      font-size: 12px;
+      background: var(--bg-paper-dark);
+      border: 2px solid var(--border-dark);
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .modal-heading {
+      font-family: 'Silkscreen', monospace;
+      font-size: 15px;
+      line-height: 1.4;
+      margin: 0 0 10px 0;
+    }
+
+    .modal-scroll {
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .modal-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-dark);
+    }
+
+    .modal-text {
+      font-size: 20px;
+      line-height: 1.42;
+      white-space: pre-line;
+      margin: 0;
+      color: #382c23;
+    }
+
+    .voucher-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #efe6d1;
+      border: 2px dashed var(--accent);
+    }
+
+    .voucher-box.hidden {
+      display: none;
+    }
+
+    .voucher-label {
+      font-family: 'Silkscreen', monospace;
+      font-size: 9px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .voucher-val {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .modal-footer {
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 2px dashed rgba(43, 33, 26, 0.25);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-note {
+      font-size: 17px;
+      color: var(--ink-muted);
+    }
+
+    .clue-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .clue-item {
+      padding: 8px 10px;
+      background: #efe6d1;
+      border: 2px solid rgba(43, 33, 26, 0.28);
+      font-size: 19px;
+      line-height: 1.3;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .clue-item.found {
+      background: #e3ebd8;
+      border-color: var(--sage);
+      color: #365239;
+    }
+
+    .clue-check {
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      margin-top: 3px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .clue-item.found .clue-check {
+      color: var(--sage);
+    }
+
+    .polaroid-box {
+      max-width: 340px;
+      width: 100%;
+      padding: 14px 14px 18px 14px;
+    }
+
+    .polaroid-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 3px solid var(--border-dark);
+      background: #dfd5c0;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .polaroid-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+    }
+
+    .polaroid-frame img.custom-photo {
+      image-rendering: auto;
+    }
+
+    .pixel-textarea-wrap {
+      background: #efe6d1;
+      border: 2px solid var(--border-dark);
+      padding: 10px;
+      margin: 12px 0;
+    }
+
+    .pixel-textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      line-height: 1.35;
+      color: var(--ink);
+      resize: none;
+      outline: none;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-row button {
+      flex: 1;
+    }
+
+    /* Interactive Step-by-Step Cutscene Stage */
+    .cutscene-window {
+      max-width: 480px;
+      width: 100%;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .cutscene-stage-frame {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 3px solid var(--border-dark);
+      background: #1a2740;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    #cutscene-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .cutscene-dialogue-box {
+      background: #efe6d1;
+      border: 3px solid var(--border-dark);
+      box-shadow: inset -2px -2px 0px #dfd2b5, inset 2px 2px 0px #fffaf0;
+      padding: 10px 14px;
+      min-height: 76px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cutscene-speaker {
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    #cutscene-caption {
+      font-size: 20px;
+      line-height: 1.3;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .cutscene-step-hint {
+      font-family: 'Silkscreen', monospace;
+      font-size: 9px;
+      color: var(--ink-muted);
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="pixel-canvas"></canvas>
+
+  <!-- Top HUD -->
+  <div id="hud-top">
+    <div class="hud-group">
+      <button class="pixel-btn" id="progress-btn" title="Lihat petunjuk tempat yang perlu dicari">0/7 ditemukan ▼</button>
+    </div>
+    <div class="hud-group">
+      <button class="pixel-btn" id="time-toggle-btn">Sore</button>
+      <button class="pixel-btn" id="audio-toggle-btn">Suara: Off</button>
+    </div>
+  </div>
+
+  <!-- Overworld RPG Notification Toast -->
+  <div id="rpg-toast" class="hidden" title="Klik untuk menutup pesan">
+    <p id="rpg-toast-text"></p>
+    <span id="rpg-toast-badge">[OK]</span>
+  </div>
+
+  <!-- Bottom Game Controls -->
+  <div id="hud-bottom">
+    <div class="dpad-wrapper" id="dpad-zone">
+      <div class="dpad-grid" aria-label="Tombol Arah">
+        <div></div>
+        <button class="dpad-btn" data-dir="up" aria-label="Atas">▲</button>
+        <div></div>
+        <button class="dpad-btn" data-dir="left" aria-label="Kiri">◀</button>
+        <div class="dpad-center"></div>
+        <button class="dpad-btn" data-dir="right" aria-label="Kanan">▶</button>
+        <div></div>
+        <button class="dpad-btn" data-dir="down" aria-label="Bawah">▼</button>
+        <div></div>
+      </div>
+    </div>
+
+    <div class="action-stack">
+      <button class="pixel-btn hidden" id="interact-btn">[!] Cek Objek</button>
+      <button class="pixel-btn pixel-btn-primary" id="open-lantern-btn">Lentera Harapan</button>
+      <button class="pixel-btn pixel-btn-sage hidden" id="final-letter-btn">Baca Surat Utama</button>
+    </div>
+  </div>
+
+  <!-- Intro Envelope -->
+  <div id="intro-overlay">
+    <div class="pixel-box intro-card">
+      <div class="intro-meta">
+        <span>Untuk Abigail Vio</span>
+        <span class="stamp-pixel">LV. 19</span>
+      </div>
+      <h1 id="intro-title"></h1>
+      <p id="intro-subtitle"></p>
+      <div class="intro-footer">
+        <span class="footer-note">Dari Yohanes</span>
+        <button class="pixel-btn pixel-btn-primary" id="start-btn">Mulai Jalan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clue Checklist Modal -->
+  <div class="modal-backdrop" id="clue-modal">
+    <div class="pixel-box modal-window">
+      <div class="modal-header">
+        <span class="modal-tag">Catatan Pencarian Pulau</span>
+        <button class="close-x" id="close-clue-btn">X</button>
+      </div>
+      <h2 class="modal-heading">7 Sudut yang Perlu Kamu Cari</h2>
+      <p class="modal-text" style="font-size:18px; margin-bottom:10px;">
+        Gerakin karaktermu (pakai pad arah di kiri bawah, keyboard WASD, atau ketuk langsung tempatnya) buat samperin 7 titik ini:
+      </p>
+      <div class="modal-scroll" style="max-height:255px;">
+        <ul class="clue-list" id="clue-list"></ul>
+      </div>
+      <div class="modal-footer">
+        <span class="footer-note" id="clue-progress-summary">0 dari 7 terbuka</span>
+        <button class="pixel-btn pixel-btn-primary" id="ok-clue-btn">Lanjut Jalan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Landmark Message Modal -->
+  <div class="modal-backdrop" id="message-modal">
+    <div class="pixel-box modal-window">
+      <div class="modal-header">
+        <span class="modal-tag" id="modal-badge">01</span>
+        <button class="close-x" id="close-modal-btn">X</button>
+      </div>
+      <h2 class="modal-heading" id="modal-title"></h2>
+      <div class="modal-scroll">
+        <p class="modal-text" id="modal-body"></p>
+      </div>
+      <div class="voucher-box hidden" id="modal-voucher-box">
+        <div class="voucher-label">KUPON KHUSUS BUAT KAMU</div>
+        <div class="voucher-val" id="modal-voucher-text"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="footer-note" id="modal-footer-note"></span>
+        <button class="pixel-btn pixel-btn-primary" id="next-modal-btn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Step-by-Step Cutscene Modal -->
+  <div class="modal-backdrop" id="cutscene-modal">
+    <div class="pixel-box cutscene-window">
+      <div class="modal-header">
+        <span class="modal-tag" id="cutscene-stage-tag">Adegan 1/3 • Tepi Pantai</span>
+        <button class="close-x" id="close-cutscene-btn">X</button>
+      </div>
+      <div class="cutscene-stage-frame" id="cutscene-stage-click">
+        <canvas id="cutscene-canvas" width="240" height="150"></canvas>
+      </div>
+      <div class="cutscene-dialogue-box" id="cutscene-dialogue-click">
+        <div>
+          <div class="cutscene-speaker" id="cutscene-speaker">Yohanes</div>
+          <p id="cutscene-caption">Hei, akhirnya semua sudut pulau kecil ini udah kamu jelajahi...</p>
+        </div>
+        <div class="cutscene-step-hint" id="cutscene-step-hint">Ketuk atau tekan Lanjut ▶</div>
+      </div>
+      <div class="modal-footer">
+        <button class="pixel-btn" id="restart-cutscene-btn">Ulangi</button>
+        <button class="pixel-btn pixel-btn-primary" id="next-cutscene-btn">Lanjut ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Polaroid Modal (Foto diatur manual dari CONFIG.polaroids di codingan) -->
+  <div class="modal-backdrop" id="polaroid-modal">
+    <div class="pixel-box polaroid-box">
+      <div class="modal-header">
+        <span class="modal-tag" id="polaroid-date">Kenangan</span>
+        <button class="close-x" id="close-polaroid-btn">X</button>
+      </div>
+      <div class="polaroid-frame">
+        <img id="polaroid-img" src="" alt="Kenangan" />
+      </div>
+      <p class="modal-text" id="polaroid-caption" style="margin-bottom:4px;"></p>
+    </div>
+  </div>
+
+  <!-- Sky Lantern Modal -->
+  <div class="modal-backdrop" id="lantern-modal">
+    <div class="pixel-box modal-window">
+      <div class="modal-header">
+        <span class="modal-tag">Lentera Harapan ke-19</span>
+        <button class="close-x" id="close-lantern-btn">X</button>
+      </div>
+      <h2 class="modal-heading">Tulis Satu Harapan Kamu di Umur 19</h2>
+      <p class="modal-text" style="font-size:18px;">
+        Tulis doa atau harapan kamu di lentera ini ya. Pas dilepas, lenteranya bakal langsung terbang ke langit malam bareng tulisan kamu di atasnya.
+      </p>
+      <div class="pixel-textarea-wrap">
+        <textarea id="wish-input" class="pixel-textarea" rows="3" maxlength="120" placeholder="Semoga di umur 19 ini..."></textarea>
+        <div style="text-align:right; font-size:15px; color:var(--ink-muted);">
+          <span id="wish-char-count">0</span>/120
+        </div>
+      </div>
+      <button class="pixel-btn pixel-btn-primary" style="width:100%;" id="release-lantern-btn">
+        Lepasin ke Langit Malam
+      </button>
+    </div>
+  </div>
+
+  <!-- Time Capsule 2027 Modal -->
+  <div class="modal-backdrop" id="capsule-modal">
+    <div class="pixel-box modal-window">
+      <div class="modal-header">
+        <span class="modal-tag" style="color:var(--sage);">Surat buat Tahun Depan</span>
+        <button class="close-x" id="close-capsule-btn">X</button>
+      </div>
+      <h2 class="modal-heading">Titip Pesan Buat Kamu di Umur 20</h2>
+      <p class="modal-text" style="font-size:18px;">
+        Tulis apa aja yang pengen kamu sampein buat diri kamu di tahun 2027 nanti. Nanti kartunya bisa kamu simpen di galeri biar tahun depan bisa kita baca bareng-bareng lagi!
+      </p>
+      <div class="pixel-textarea-wrap">
+        <textarea id="capsule-input" class="pixel-textarea" rows="4" maxlength="320" placeholder="Halo aku di umur 20 tahun, hari ini pas ulang tahun ke-19..."></textarea>
+        <div style="display:flex; justify-content:space-between; font-size:15px; color:var(--ink-muted); border-top:1px dashed rgba(43,33,26,0.25); padding-top:4px; margin-top:4px;">
+          <span id="capsule-saved-status">Belum disimpan</span>
+          <span id="capsule-date-stamp">Hari ini</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="pixel-btn" id="save-capsule-btn">Simpen di Pulau</button>
+        <button class="pixel-btn pixel-btn-sage" id="download-capsule-btn">Simpen ke Galeri</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      recipientName: "Abigail Vio",
+      senderName: "Yohanes",
+      introTitle: "Sepotong Pulau Kecil untuk Ulang Tahunmu yang ke-19, HBD My Love",
+      introSubtitle: "Aku membuatkan pulau kecil ini khusus untuk hari spesialmu. lengkap dengan laut, bunga, kepiting, dan kucing yang kamu suka. Di setiap sudutnya ada sedikit pesan kecil dariku. Semoga kamu suka ya. love you sayang.",
+
+      landmarks: [
+        {
+          id: "pier_cat",
+          num: "01",
+          label: "Dermaga & Kucing",
+          clue: "Kucing belang oren yang lagi duduk santai di atas dermaga kayu kiri bawah.",
+          badge: "01 • Dermaga Kayu",
+          title: "Tenang di Tepi Senja",
+          body: "setau aku kucing selalu nemuin sudut paling nyaman di mana pun mereka berada. Semoga di umur 19 ini, kamu selalu dikelilingi hal-hal nyaman yang bikin hatimu seneng, mulai dari hal kecil hari ini sampai mimpi-mimpi besarmu ke depannya ya ay.",
+          footer: "Kehadiran kamu selalu membuat hangat"
+        },
+        {
+          id: "cove_crab",
+          num: "02",
+          label: "Kepiting Pantai",
+          clue: "Kepiting merah kecil yang jalan-jalan di pasir pantai sebelah kanan.",
+          badge: "02 • Teluk Pasir",
+          title: "Penjaga Kecil di Pinggir Pasir",
+          body: "Karena kamu suka banget sama kepiting, hewan kecil ini aku taro di pulau kamu. Walaupun badannya mungil dan kecil, kepiting itu cangkangnya kuat banget tiap diterjang ombak....Jadi di umur 19 ini, aku harap kamu juga selalu kuat walaupun lagi cape tapi tetap ceria ya. semoga kamu dikelilingi banyak hal lucu yang bikin kamu ketawa ya sayangg, ingett jangan sakitin diri kamu sendiri. nanti bakal ada yang sedih",
+          footer: "Bangga melihat kamu berkembang"
+        },
+        {
+          id: "garden",
+          num: "03",
+          label: "Taman Bunga",
+          clue: "Rumpun bunga warna-warni yang mekar di bukit sebelah kanan atas.",
+          badge: "03 • Taman Bukit",
+          title: "Mekar pada Waktunya",
+          body: "Aku sengaja nanem banyak bunga di sudut ini khusus buat nemenin ulang tahun kamu, soalnya kalo ngeliat bunga aku inget kamu yang selalu fotoin karna cantik (cantiknya mirip kamu) dan juga kamu bisa bikin suasana di sekitar jadi lebih hidup.....selamat bertumbuh di usia 19 ya. semoga kamu makin jadi versi terbaik diri kamu, hari-harimu selalu cerah, dan semua rencana yang lagi kamu perjuangkan bisa mekar indah tepat pada waktunya.",
+          footer: "Untukmu yang selalu cantik"
+        },
+        {
+          id: "ocean",
+          num: "04",
+          label: "Tepi Laut",
+          clue: "Tepi pantai sebelah kanan yang menghadap langsung ke laut biru tenang.",
+          badge: "04 • Laguna Tenang",
+          title: "Setenang Deburan Air",
+          body: "Aku tau banget kamu suka sama laut, makanya pulau kecil ini sengaja dikelilingi ombak tenang biar kerasa adem pas kamu buka. Di usia 19 ini, semoga hati dan pikiran kamu selalu seluas laut (kaya yang kamu tulis tahun lalu), dan apa pun gelombang atau tantangan ke depan bisa kamu lewati dengan santai. Kalau suatu hari kamu lagi cape sama urusan dunia, kita cari waktu buat main ke pantai beneran bareng-bareng, ya (kaya waktu itu).",
+          footer: "19 tahun penuh cerita"
+        },
+        {
+          id: "milestone",
+          num: "05",
+          label: "Monumen 19",
+          clue: "Tugu angka emas '19' yang berdiri di puncak bukit tengah.",
+          badge: "05 • Penanda Usia",
+          title: "Selamat Datang di Umur 19",
+          body: "ga kerasa ya, sekarang kamu udah resmi 19 tahun dan ini merupakan tahun terakhir di usia belasan sebelum masuk kepala dua. Di umur baru yang penuh cerita dan tantangan seru nanti, semoga kamu lebih banyak ketawanya dibanding capenya, selalu dikelilingi orang-orang baik, dan semua hal yang lagi kamu usahakan pelan-pelan kejadian satu per satu. Jangan lupa buat tetap bangga sama diri kamu sendiri ya dan selalu berdoa, aku selalu ada di sini buat dukung kamu di setiap langkah yang kamu ambil.",
+          footer: "Selamat Ulang Tahun ke-19"
+        },
+        {
+          id: "bottle",
+          num: "06",
+          label: "Botol Pesan",
+          clue: "Botol kaca berpita merah yang mengapung di air sebelah kanan dermaga.",
+          badge: "06 • Pesan dalam Botol",
+          title: "Gulungan Kertas dari Tepi Dermaga",
+          body: "Selamat, kamu nemuin botol kecil yang ngapung di pinggir dermaga! Di dalamnya ada satu kupon spesial khusus buat merayakan ulang tahun kamu yang ke-19. Bebas kamu pakai kapan aja. tinggal bilang ke aku kalau mau ditukerin, ya!",
+          voucher: "1× bebas pilih mau ngapain aja sama aku",
+          footer: "Berlaku kapan pun kamu mau"
+        },
+        {
+          id: "capsule",
+          num: "07",
+          label: "Surat 2027",
+          clue: "Peti kayu kecil dengan papan angka '27' di sisi kiri pulau.",
+          badge: "07 • Surat Tahun Depan",
+          title: "Titip Pesan Buat Kamu di Tahun 2027",
+          body: "Mumpung hari ini kamu baru aja masuk umur 19, coba tulis satu harapan, cerita, atau pesan rahasia buat diri kamu sendiri di ulang tahun ke-20 nanti. Nanti kartunya langsung kesimpan biar tahun depan bisa kita buka dan baca bareng-bareng lagi!",
+          isCapsuleTrigger: true
+        }
+      ],
+
+      // =========================================================================
+      // ISI FOTO MANUAL DI SINI:
+      // Isi `image` dengan nama/path file foto (contoh: "foto1.jpg" atau "assets/foto1.png").
+      // Jika dikosongkan (""), akan memakai ilustrasi piksel bawaan.
+      // =========================================================================
+      polaroids: [
+        {
+          id: "pol_0",
+          date: "cafe",
+          caption: "first time dpt kiss heheh",
+          image: "cafe.jpg", // <-- Contoh: "foto1.jpg"
+          presetType: "coast"
+        },
+        {
+          id: "pol_1",
+          date: "timezone",
+          caption: "game yang paling gajelas wkwkwk",
+          image: "timezone.jpg", // <-- Contoh: "foto2.jpg"
+          presetType: "cat_flower"
+        },
+        {
+          id: "pol_2",
+          date: "fun",
+          caption: "Selamat 19 tahun ya, semoga tahun ini makin banyak cerita seru buat kita.",
+          image: "boneka.jpg", // <-- Contoh: "foto3.jpg"
+          presetType: "night_lantern"
+        }
+      ],
+
+      finalLetter: {
+        badge: "Surat Utama • Umur 19",
+        title: "Selamat Ulang Tahun yang ke-19",
+        body: "Selamat ulang tahun yang ke-19! ga kerasa waktu jalan cepet banget, sekarang kamu udah masuk tahun terakhir di usia belasan. Aku sengaja bikin pulau kecil ini khusus buat kamu yaa isinya ada laut, bunga, kepiting, sama kucing yang kamu suka, ini sebagai cara kecilku buat ngerayain hari spesial kamu hari ini.\n\nMakasih ya udah selalu jadi orang yang ceria, baik hati, dan bikin hari-hari di sekitar kamu terasa lebih hidup dan adem. Aku tau kadang pasti ada hari yang cape, banyak pikiran, atau hal-hal yang nggak jalan sesuai rencana. Tapi kamu harus tau, kamu udah keren banget bisa bertahan dan bertumbuh sejauh ini, aku selalu bangga dengan kamu.\n\nDi umur 19 ini, doa terbaikku selalu buat kamu. Semoga kamu sehat terus, rezekinya lancar, dikelilingi orang-orang baik, dan semua hal yang lagi kamu semogakan pelan-pelan ketemu jalannya dan bisa tercapai ya. Jangan lupa buat tetap bangga sama diri kamu sendiri ya dan ingettt, aku selalu ada di sini buat nemenin dan dukung kamu di setiap langkahnya.\n\nSelamat menikmati umur 19. Semoga kamu suka sama kado kecil ini!",
+        footer: "Dari Yohanes, dengan sepenuh hati"
+      }
+    };
+
+    function getFormattedIndonesianDate(yearOffset = 0) {
+      const months = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const now = new Date();
+      return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear() + yearOffset}`;
+    }
+
+    function generatePixelPolaroidUrl(type) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext('2d');
+
+      if (type === 'coast') {
+        g.fillStyle = '#f2d3b1';
+        g.fillRect(0, 0, 64, 34);
+        g.fillStyle = '#fff5e4';
+        g.fillRect(42, 12, 10, 10);
+        g.fillStyle = '#589fa6';
+        g.fillRect(0, 34, 64, 16);
+        g.fillStyle = '#e8cfa6';
+        g.fillRect(0, 50, 64, 14);
+        g.fillStyle = '#8c6244';
+        g.fillRect(6, 32, 24, 3);
+        g.fillRect(10, 35, 3, 12);
+        g.fillRect(22, 35, 3, 12);
+        g.fillStyle = '#c9563c';
+        g.fillRect(40, 53, 8, 5);
+        g.fillRect(38, 51, 2, 2);
+        g.fillRect(48, 51, 2, 2);
+      } else if (type === 'cat_flower') {
+        g.fillStyle = '#e5edd8';
+        g.fillRect(0, 0, 64, 44);
+        g.fillStyle = '#759969';
+        g.fillRect(0, 44, 64, 20);
+        g.fillStyle = '#fbf7ef';
+        g.fillRect(24, 28, 16, 18);
+        g.fillRect(25, 18, 14, 11);
+        g.fillStyle = '#c97542';
+        g.fillRect(25, 15, 4, 4);
+        g.fillStyle = '#fbf7ef';
+        g.fillRect(35, 15, 4, 4);
+        g.fillStyle = '#2b211a';
+        g.fillRect(28, 22, 2, 2);
+        g.fillRect(34, 22, 2, 2);
+        g.fillStyle = '#4d7352';
+        g.fillRect(13, 38, 2, 10);
+        g.fillRect(49, 36, 2, 12);
+        g.fillStyle = '#e89b90';
+        g.fillRect(11, 34, 6, 6);
+        g.fillStyle = '#fffaf0';
+        g.fillRect(47, 32, 6, 6);
+      } else {
+        g.fillStyle = '#1e2b40';
+        g.fillRect(0, 0, 64, 44);
+        g.fillStyle = '#f7ebd2';
+        g.fillRect(46, 8, 8, 8);
+        g.fillStyle = '#fff';
+        g.fillRect(12, 10, 1, 1);
+        g.fillRect(25, 6, 1, 1);
+        g.fillRect(36, 16, 1, 1);
+        g.fillStyle = '#3a5748';
+        g.fillRect(0, 44, 64, 20);
+        g.fillStyle = '#d9a44e';
+        g.fillRect(22, 26, 3, 14);
+        g.fillRect(30, 26, 8, 3);
+        g.fillRect(30, 32, 8, 3);
+        g.fillRect(35, 26, 3, 14);
+        g.fillRect(30, 26, 3, 8);
+        g.fillStyle = '#ffcf7d';
+        g.fillRect(45, 22, 6, 8);
+      }
+
+      return c.toDataURL('image/png');
+    }
+
+    // ==========================================
+    // SOOTHING MUSIC-BOX AUDIO ENGINE
+    // ==========================================
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.timer = null;
+        this.playingHbd = false;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+      }
+
+      tone(freq, dur = 0.35, type = 'sine', vol = 0.05) {
+        if (!this.ctx) this.init();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.04);
+      }
+
+      stepSound() {
+        if (!this.enabled) return;
+        this.tone(190 + Math.random() * 35, 0.05, 'triangle', 0.015);
+      }
+
+      meow() {
+        if (!this.enabled) return;
+        if (!this.ctx) this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.linearRampToValueAtTime(680, now + 0.1);
+        osc.frequency.linearRampToValueAtTime(410, now + 0.34);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }
+
+      playHbd(onDone) {
+        if (this.playingHbd) return;
+        this.playingHbd = true;
+        const C4 = 261.63, D4 = 293.66, E4 = 329.63, F4 = 349.23, G4 = 392.00, A4 = 440.00, Bb4 = 466.16, C5 = 523.25;
+        const seq = [
+          [C4, 0.3], [C4, 0.25], [D4, 0.55], [C4, 0.55], [F4, 0.55], [E4, 1.0],
+          [C4, 0.3], [C4, 0.25], [D4, 0.55], [C4, 0.55], [G4, 0.55], [F4, 1.0],
+          [C4, 0.3], [C4, 0.25], [C5, 0.55], [A4, 0.55], [F4, 0.55], [E4, 0.55], [D4, 1.0],
+          [Bb4, 0.3], [Bb4, 0.25], [A4, 0.55], [F4, 0.55], [G4, 0.55], [F4, 1.2]
+        ];
+        let delay = 0;
+        seq.forEach(([f, b]) => {
+          setTimeout(() => this.tone(f, b * 0.85, 'triangle', 0.08), delay);
+          delay += b * 560;
+        });
+        setTimeout(() => {
+          this.playingHbd = false;
+          if (onDone) onDone();
+        }, delay + 200);
+      }
+
+      playHugMelody() {
+        if (!this.enabled) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50, 987.77, 1046.50];
+        notes.forEach((f, idx) => {
+          setTimeout(() => this.tone(f, 0.65, 'sine', 0.055), idx * 240);
+        });
+      }
+
+      startLoop() {
+        this.init();
+        this.enabled = true;
+        if (this.timer) return;
+
+        const melodySeq = [
+          [659.25, 349.23], [523.25, 0], [587.33, 440.00], [659.25, 0],
+          [587.33, 329.63], [493.88, 0], [523.25, 392.00], [587.33, 0],
+          [523.25, 293.66], [440.00, 0], [493.88, 349.23], [523.25, 0],
+          [493.88, 261.63], [392.00, 0], [440.00, 329.63], [0, 0]
+        ];
+
+        let step = 0;
+        this.timer = setInterval(() => {
+          if (!this.enabled || this.playingHbd) return;
+          const [lead, bass] = melodySeq[step % melodySeq.length];
+          if (lead > 0) {
+            this.tone(lead, 0.72, 'sine', 0.036);
+            this.tone(lead * 2, 0.35, 'sine', 0.008);
+          }
+          if (bass > 0) {
+            this.tone(bass, 1.15, 'triangle', 0.022);
+          }
+          step++;
+        }, 560);
+      }
+
+      toggle() {
+        if (!this.enabled) {
+          this.startLoop();
+          this.tone(523.25, 0.25, 'sine', 0.05);
+        } else {
+          this.enabled = false;
+        }
+        return this.enabled;
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    const canvas = document.getElementById('pixel-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let VW = 320;
+    let VH = 180;
+    let scaleFactor = 4;
+
+    let isNight = false;
+    let started = false;
+    let timeSec = 0;
+
+    let camX = 0;
+    let camY = 0;
+
+    const player = {
+      x: 4,
+      y: 22,
+      dir: 'down',
+      moving: false,
+      sitting: false,
+      walkPhase: 0,
+      stepSoundCooldown: 0,
+      targetPos: null,
+      pendingSpot: null
+    };
+
+    const boyfriend = {
+      active: false,
+      x: 68,
+      y: 12,
+      standX: 57,
+      standY: 12
+    };
+
+    const keysHeld = { up: false, down: false, left: false, right: false };
+
+    const visited = new Set();
+    let catPetTimer = 0;
+    let crabWaveTimer = 0;
+    let musicBoxTimer = 0;
+    let nearbySpot = null;
+    let toastTimeout = null;
+
+    const hearts = [];
+    const petals = [];
+    const lanterns = [];
+    const fireflies = [];
+    const stars = [];
+
+    const HOTSPOTS = [
+      { id: 'milestone',    x: -16, y: -34, w: 30, h: 26, standX: -16, standY: -16, type: 'landmark', label: 'Monumen 19' },
+      { id: 'musicbox',     x: -44, y: -22, w: 18, h: 16, standX: -36, standY: -14, type: 'musicbox', label: 'Kotak Musik' },
+      { id: 'sakura_bench', x: -34, y: -8,  w: 22, h: 14, standX: -34, standY: -2,  type: 'bench',    label: 'Bangku Sakura' },
+      { id: 'capsule',      x: -64, y: -6,  w: 22, h: 18, standX: -48, standY: 2,   type: 'landmark', label: 'Surat 2027' },
+      { id: 'garden',       x: 24,  y: -14, w: 34, h: 24, standX: 12,  standY: -8,  type: 'landmark', label: 'Taman Bunga' },
+      { id: 'polaroid_0',   x: 22,  y: 12,  w: 11, h: 14, standX: 22,  standY: 22,  type: 'polaroid', idx: 0, label: 'Kenangan 01' },
+      { id: 'polaroid_1',   x: 34,  y: 13,  w: 11, h: 14, standX: 34,  standY: 22,  type: 'polaroid', idx: 1, label: 'Kenangan 02' },
+      { id: 'polaroid_2',   x: 46,  y: 12,  w: 11, h: 14, standX: 46,  standY: 22,  type: 'polaroid', idx: 2, label: 'Kenangan 03' },
+      { id: 'cove_crab',    x: 52,  y: 34,  w: 24, h: 18, standX: 36,  standY: 32,  type: 'landmark', label: 'Kepiting' },
+      { id: 'pier_cat',     x: -36, y: 44,  w: 22, h: 24, standX: -36, standY: 34,  type: 'landmark', label: 'Kucing Dermaga' },
+      { id: 'bottle',       x: -14, y: 46,  w: 18, h: 14, standX: -28, standY: 46,  type: 'landmark', label: 'Botol Pesan' },
+      { id: 'ocean',        x: 74,  y: -6,  w: 26, h: 24, standX: 64,  standY: -4,  type: 'landmark', label: 'Tepi Laut' }
+    ];
+
+    function showRpgToast(message, durationMs = 6000) {
+      const toast = document.getElementById('rpg-toast');
+      document.getElementById('rpg-toast-text').textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      if (durationMs > 0) {
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, durationMs);
+      }
+    }
+
+    document.getElementById('rpg-toast').addEventListener('click', () => {
+      document.getElementById('rpg-toast').classList.add('hidden');
+    });
+
+    function isAnyModalOpen() {
+      return document.querySelector('.modal-backdrop.open') !== null ||
+        !document.getElementById('intro-overlay').classList.contains('hidden');
+    }
+
+    function canWalkAt(x, y) {
+      const norm = (x * x) / (76 * 76) + ((y - 6) * (y - 6)) / (35 * 35);
+      if (norm <= 1.0) return true;
+      if (x >= -43 && x <= -28 && y >= 28 && y <= 52) return true;
+      return false;
+    }
+
+    function resizeCanvas() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      scaleFactor = w < 640 ? 3 : 4;
+      VW = Math.ceil(w / scaleFactor);
+      VH = Math.ceil(h / scaleFactor);
+      canvas.width = VW;
+      canvas.height = VH;
+      ctx.imageSmoothingEnabled = false;
+    }
+
+    function initAmbient() {
+      stars.length = 0;
+      for (let i = 0; i < 45; i++) {
+        stars.push({
+          x: Math.random() * 480 - 240,
+          y: Math.random() * 90 - 130,
+          phase: Math.random() * 6
+        });
+      }
+      fireflies.length = 0;
+      for (let i = 0; i < 16; i++) {
+        fireflies.push({
+          bx: (Math.random() - 0.5) * 140,
+          by: (Math.random() - 0.5) * 65 - 10,
+          phase: Math.random() * 6.28
+        });
+      }
+    }
+
+    function px(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    // ==========================================
+    // MINECRAFT-STYLE TINY 3x5 PIXEL NAME TAG
+    // ==========================================
+    const TINY_GLYPHS = {
+      'A': ['010', '101', '111', '101', '101'],
+      'b': ['100', '100', '110', '101', '110'],
+      'i': ['1', '0', '1', '1', '1'],
+      'g': ['011', '101', '011', '001', '110'],
+      'a': ['000', '011', '101', '101', '011'],
+      'l': ['10', '10', '10', '10', '11'],
+      'V': ['101', '101', '101', '101', '010'],
+      'o': ['000', '010', '101', '101', '010'],
+      'Y': ['101', '101', '010', '010', '010'],
+      'h': ['100', '100', '110', '101', '101'],
+      'n': ['000', '110', '101', '101', '101'],
+      'e': ['000', '010', '111', '100', '011'],
+      's': ['000', '011', '110', '001', '110'],
+      '&': ['010', '101', '010', '101', '011'],
+      ' ': ['00', '00', '00', '00', '00']
+    };
+
+    function drawMinecraftNameTag(targetCtx, centerX, bottomY, name) {
+      const glyphs = [];
+      let totalW = 0;
+
+      for (let i = 0; i < name.length; i++) {
+        const ch = name[i];
+        const g = TINY_GLYPHS[ch] || TINY_GLYPHS[' '];
+        const gw = g[0].length;
+        glyphs.push({ g, gw });
+        totalW += gw + (i < name.length - 1 ? 1 : 0);
+      }
+
+      const padX = 2;
+      const padY = 1;
+      const boxW = totalW + padX * 2;
+      const boxH = 5 + padY * 2;
+      const bx = Math.round(centerX - boxW / 2);
+      const by = Math.round(bottomY - boxH);
+
+      targetCtx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+      targetCtx.fillRect(bx, by, boxW, boxH);
+
+      targetCtx.fillStyle = '#ffffff';
+      let cursorX = bx + padX;
+      const textY = by + padY;
+
+      for (const item of glyphs) {
+        for (let r = 0; r < 5; r++) {
+          const row = item.g[r];
+          for (let c = 0; c < item.gw; c++) {
+            if (row[c] === '1') {
+              targetCtx.fillRect(cursorX + c, textY + r, 1, 1);
+            }
+          }
+        }
+        cursorX += item.gw + 1;
+      }
+    }
+
+    function drawSkyAndSea(cx, cy) {
+      const skyColors = isNight
+        ? ['#131c2e', '#1a2740', '#243657', '#2f466e']
+        : ['#d4e3ea', '#e4e2dc', '#f2dfd0', '#f5d2b8'];
+
+      const horizonY = Math.round(cy - 38);
+      const bandH = Math.max(12, Math.ceil((horizonY + 80) / skyColors.length));
+
+      skyColors.forEach((col, i) => {
+        const y0 = horizonY - (skyColors.length - i) * bandH;
+        px(0, Math.min(0, y0), VW, horizonY + 20, col);
+      });
+
+      if (!isNight) {
+        px(cx + 68, horizonY - 46, 18, 18, '#fff6e3');
+        px(cx + 70, horizonY - 48, 14, 22, '#fff6e3');
+        px(cx + 66, horizonY - 44, 22, 14, '#fff6e3');
+      } else {
+        px(cx + 68, horizonY - 48, 14, 14, '#f7ebd2');
+        px(cx + 72, horizonY - 48, 10, 10, '#1a2740');
+        stars.forEach(s => {
+          const blink = Math.sin(timeSec * 2.5 + s.phase) > -0.2;
+          if (blink) {
+            px(cx + s.x, horizonY + s.y, 1, 1, '#fff8e7');
+          }
+        });
+      }
+
+      const seaTop = isNight ? '#214559' : '#5ca3aa';
+      const seaDeep = isNight ? '#193547' : '#4a8d94';
+      px(0, horizonY, VW, VH - horizonY, seaTop);
+      px(0, horizonY + 75, VW, VH, seaDeep);
+
+      const waveCol = isNight ? '#376780' : '#85c4c9';
+      const shift = Math.floor(Math.sin(timeSec * 1.8) * 3);
+      for (let wy = horizonY + 12; wy < VH; wy += 18) {
+        for (let wx = -160; wx < 180; wx += 38) {
+          const rowOff = ((wy / 18) % 2) * 18;
+          px(cx + wx + rowOff + shift, wy, 10, 1, waveCol);
+          px(cx + wx + rowOff + shift + 3, wy + 1, 4, 1, waveCol);
+        }
+      }
+    }
+
+    function drawIslandBase(cx, cy) {
+      const foamExpand = Math.round(Math.sin(timeSec * 2.2) * 1);
+      px(cx - 94 - foamExpand, cy - 10, 188 + foamExpand * 2, 62, isNight ? '#4c7b8f' : '#e8f4f2');
+      px(cx - 86 - foamExpand, cy - 18, 172 + foamExpand * 2, 76, isNight ? '#4c7b8f' : '#e8f4f2');
+
+      px(cx - 84, cy + 36, 168, 12, '#9c5a41');
+      px(cx - 78, cy + 48, 156, 12, '#7d4733');
+      px(cx - 68, cy + 60, 136, 10, '#5e5650');
+
+      px(cx - 90, cy - 6, 180, 44, '#ebd2a9');
+      px(cx - 82, cy - 16, 164, 62, '#ebd2a9');
+      px(cx - 68, cy - 22, 136, 72, '#ebd2a9');
+      px(cx - 86, cy + 34, 172, 4, '#d4b78a');
+      px(cx + 42, cy + 24, 5, 3, '#b5aaa0');
+      px(cx + 49, cy + 27, 4, 2, '#9e9389');
+      px(cx - 66, cy + 26, 6, 3, '#b5aaa0');
+
+      px(cx - 68, cy - 28, 118, 44, '#7b9c6e');
+      px(cx - 60, cy - 34, 102, 54, '#7b9c6e');
+      px(cx - 64, cy + 14, 110, 4, '#5e7d53');
+
+      px(cx - 46, cy - 42, 62, 24, '#88ab79');
+      px(cx - 38, cy - 46, 46, 30, '#88ab79');
+      px(cx - 42, cy - 19, 54, 3, '#658559');
+
+      px(cx + 4, cy + 14, 14, 4, '#d8cfc1');
+      px(cx + 6, cy + 19, 14, 4, '#c7bdb0');
+      px(cx + 8, cy + 24, 14, 4, '#b5aba0');
+
+      px(cx + 70, cy - 8, 8, 6, '#d9b382');
+      px(cx + 71, cy - 7, 6, 4, '#c4533b');
+    }
+
+    function drawSakuraTreeAndBench(cx, cy) {
+      const tx = cx - 54;
+      const ty = cy - 46;
+      px(tx, ty, 6, 20, '#694d3b');
+      px(tx - 2, ty + 18, 10, 3, '#523b2d');
+      px(tx - 4, ty + 4, 5, 3, '#694d3b');
+      px(tx + 5, ty + 2, 5, 3, '#694d3b');
+
+      px(tx - 14, ty - 14, 34, 16, '#dba197');
+      px(tx - 10, ty - 19, 26, 22, '#e8b6ad');
+      px(tx - 6, ty - 16, 16, 10, '#f2cbc4');
+
+      const bx = cx - 44;
+      const by = cy - 6;
+      px(bx, by - 6, 20, 4, '#a67b58');
+      px(bx - 1, by - 1, 22, 3, '#ba8c66');
+      px(bx + 1, by + 2, 2, 4, '#3d3530');
+      px(bx + 17, by + 2, 2, 4, '#3d3530');
+    }
+
+    function drawMilestone19AndLantern(cx, cy) {
+      const mx = cx - 16;
+      const my = cy - 36;
+
+      px(mx - 14, my + 14, 28, 5, '#e3dcd0');
+      px(mx - 14, my + 18, 28, 2, '#bdb4a6');
+
+      px(mx - 9, my + 1, 3, 13, '#d9a44e');
+      px(mx - 11, my + 3, 2, 2, '#d9a44e');
+      px(mx - 11, my + 12, 7, 2, '#d9a44e');
+
+      px(mx + 1, my + 1, 8, 2, '#d9a44e');
+      px(mx + 1, my + 1, 2, 7, '#d9a44e');
+      px(mx + 7, my + 1, 2, 13, '#d9a44e');
+      px(mx + 1, my + 6, 8, 2, '#d9a44e');
+      px(mx + 1, my + 12, 8, 2, '#d9a44e');
+
+      const lx = mx + 18;
+      const ly = my + 6;
+      px(lx, ly + 6, 6, 7, '#cfc7ba');
+      px(lx + 1, ly + 2, 4, 4, '#ffe5b4');
+      px(lx - 1, ly, 8, 2, '#8c8277');
+      if (isNight) {
+        ctx.fillStyle = 'rgba(255, 214, 130, 0.25)';
+        ctx.fillRect(lx - 6, ly - 4, 18, 18);
+      }
+    }
+
+    function drawMusicBoxAndCapsule(cx, cy) {
+      const mbx = cx - 44;
+      const mby = cy - 22;
+      px(mbx - 6, mby, 12, 7, '#754b32');
+      px(mbx - 6, mby + 3, 12, 1, '#d9a44e');
+      const crankY = musicBoxTimer > 0 ? Math.round(Math.sin(timeSec * 14) * 2) : 0;
+      px(mbx + 6, mby + 2, 3, 1, '#d9a44e');
+      px(mbx + 8, mby + 1 + crankY, 2, 3, '#754b32');
+      const spin = musicBoxTimer > 0 ? Math.round(Math.cos(timeSec * 10)) : 0;
+      px(mbx - 1, mby - 3, 2, 3, '#d9a44e');
+      px(mbx - 2 + spin, mby - 5, 4, 2, '#fffaf0');
+
+      const tcx = cx - 64;
+      const tcy = cy - 6;
+      px(tcx - 8, tcy, 16, 9, '#8c5e3c');
+      px(tcx - 7, tcy - 2, 14, 2, '#a3714b');
+      px(tcx - 6, tcy - 1, 2, 10, '#c4533b');
+      px(tcx + 4, tcy - 1, 2, 10, '#c4533b');
+      px(tcx - 1, tcy + 2, 2, 3, '#ffd27d');
+      px(tcx + 11, tcy - 4, 1, 12, '#694d3b');
+      px(tcx + 8, tcy - 6, 8, 5, '#fbf5e6');
+      px(tcx + 9, tcy - 5, 6, 1, '#2b211a');
+      px(tcx + 9, tcy - 3, 4, 1, '#2b211a');
+    }
+
+    function drawGardenAndPolaroids(cx, cy) {
+      const gx = cx + 24;
+      const gy = cy - 14;
+      const sway = Math.round(Math.sin(timeSec * 2.5) * 1);
+
+      const flowers = [
+        [-10, -6, '#fffaf0'], [-2, -9, '#e89b90'], [8, -7, '#f5cf98'],
+        [14, -2, '#d8b0c8'], [-14, 2, '#f5cf98'], [4, 2, '#fffaf0'],
+        [12, 6, '#e89b90'], [-6, 6, '#d8b0c8']
+      ];
+
+      flowers.forEach(([ox, oy, col], i) => {
+        const fx = gx + ox;
+        const fy = gy + oy;
+        const s = (i % 2 === 0) ? sway : -sway;
+        px(fx, fy, 1, 5, '#4d7352');
+        px(fx - 2 + s, fy - 3, 5, 4, col);
+        px(fx + s, fy - 2, 1, 2, '#d99b38');
+      });
+
+      const px0 = cx + 18;
+      const py0 = cy + 12;
+      px(px0, py0 - 4, 2, 14, '#7a593f');
+      px(px0 + 40, py0 - 4, 2, 14, '#7a593f');
+      px(px0 + 2, py0 - 2, 38, 1, '#c2a887');
+      px(px0 + 10, py0 - 1, 22, 1, '#c2a887');
+
+      const colors = ['#6aa8ad', '#e89b90', '#2b3e5c'];
+      [6, 18, 30].forEach((dx, idx) => {
+        const swing = Math.round(Math.sin(timeSec * 2.2 + idx) * 1);
+        px(px0 + dx + 3, py0 - 3, 2, 2, '#c4533b');
+        px(px0 + dx + swing, py0 - 1, 8, 10, '#fdfbf7');
+        px(px0 + dx + 1 + swing, py0, 6, 6, colors[idx]);
+      });
+    }
+
+    function drawPierCatCrabAndBottle(cx, cy) {
+      const pierX = cx - 44;
+      const pierY = cy + 32;
+      for (let i = 0; i < 6; i++) {
+        px(pierX, pierY + i * 4, 18, 3, i % 2 === 0 ? '#9e7656' : '#8c6648');
+      }
+      px(pierX + 1, pierY + 22, 2, 6, '#5e432f');
+      px(pierX + 15, pierY + 22, 2, 6, '#5e432f');
+
+      const catX = pierX + 8;
+      const catY = pierY + 13;
+      const tailWag = Math.round(Math.sin(timeSec * 3) * 1);
+      px(catX - 4, catY + 3 + tailWag, 3, 2, '#c97b4b');
+      px(catX - 5, catY + 1 + tailWag, 2, 2, '#c97b4b');
+      px(catX - 2, catY, 7, 8, '#f7efe2');
+      px(catX - 2, catY + 2, 3, 4, '#c97b4b');
+      px(catX - 2, catY, 7, 1, '#c4533b');
+      px(catX - 3, catY - 6, 9, 6, '#f7efe2');
+      px(catX - 3, catY - 8, 2, 2, '#c97b4b');
+      px(catX + 4, catY - 8, 2, 2, '#f7efe2');
+      if (catPetTimer > 0) {
+        px(catX - 1, catY - 4, 2, 1, '#2b211a');
+        px(catX + 3, catY - 4, 2, 1, '#2b211a');
+      } else {
+        px(catX - 1, catY - 4, 1, 2, '#2b211a');
+        px(catX + 3, catY - 4, 1, 2, '#2b211a');
+      }
+
+      const crabShift = crabWaveTimer > 0 ? 0 : Math.round(Math.sin(timeSec * 1.6) * 3);
+      const crabJump = crabWaveTimer > 0 ? Math.abs(Math.round(Math.sin(timeSec * 14) * 3)) : 0;
+      const crX = cx + 52 + crabShift;
+      const crY = cy + 34 - crabJump;
+      const clawLift = crabWaveTimer > 0 ? -3 : Math.round(Math.sin(timeSec * 4) * 1);
+
+      px(crX - 5, crY, 10, 5, '#c9563c');
+      px(crX - 4, crY - 1, 8, 1, '#e0765e');
+      px(crX - 3, crY - 3, 1, 2, '#2b211a');
+      px(crX + 2, crY - 3, 1, 2, '#2b211a');
+      px(crX - 8, crY - 2 + clawLift, 3, 3, '#c9563c');
+      px(crX + 5, crY - 2 - clawLift, 3, 3, '#c9563c');
+      px(crX - 6, crY + 4, 2, 2, '#a33e27');
+      px(crX + 4, crY + 4, 2, 2, '#a33e27');
+
+      const bob = Math.round(Math.sin(timeSec * 2.8) * 1);
+      const bx = cx - 14;
+      const by = cy + 46 + bob;
+      px(bx - 7, by + 4, 16, 1, isNight ? '#5893ab' : '#d8f2f0');
+      px(bx - 5, by, 9, 5, '#a8ded9');
+      px(bx + 4, by + 1, 3, 3, '#a8ded9');
+      px(bx + 7, by + 1, 2, 3, '#9c6e44');
+      px(bx - 3, by + 1, 5, 3, '#fbf5e6');
+      px(bx - 1, by + 1, 1, 3, '#c4533b');
+    }
+
+    // ==========================================
+    // POKÉMON / GBA OVERWORLD STYLE SPRITES
+    // ==========================================
+    function drawBoyfriendCharacter(cx, cy) {
+      if (!boyfriend.active) return;
+
+      const bx = Math.round(cx + boyfriend.x);
+      const by = Math.round(cy + boyfriend.y);
+
+      const outline = '#1b1613';
+      const hair = '#211d1b';
+      const hairHi = '#3d3733';
+      const skin = '#dba379';
+      const skinShade = '#bd8359';
+      const shirt = '#f5efe6';
+      const jacket = '#4d6658';
+      const jacketDark = '#374a40';
+      const pants = '#2c3442';
+
+      ctx.fillStyle = 'rgba(43, 33, 26, 0.28)';
+      ctx.fillRect(bx - 5, by - 1, 11, 2);
+
+      const topY = by - 20;
+
+      px(bx - 3, by - 1, 3, 1, outline);
+      px(bx + 1, by - 1, 3, 1, outline);
+      px(bx - 3, by - 5, 3, 4, pants);
+      px(bx + 1, by - 5, 3, 4, pants);
+
+      px(bx - 4, topY + 9, 9, 6, outline);
+      px(bx - 3, topY + 9, 7, 5, jacket);
+      px(bx - 1, topY + 9, 3, 5, shirt);
+      px(bx - 3, topY + 13, 7, 1, jacketDark);
+
+      const wave = Math.round(Math.sin(timeSec * 4) * 1);
+      px(bx - 5, topY + 9 + wave, 1, 4, jacket);
+      px(bx - 5, topY + 13 + wave, 1, 1, skin);
+      px(bx + 5, topY + 9, 1, 4, jacket);
+      px(bx + 5, topY + 13, 1, 1, skin);
+
+      px(bx - 4, topY + 1, 9, 8, outline);
+      px(bx - 3, topY + 2, 7, 6, skin);
+      px(bx - 3, topY + 7, 7, 1, skinShade);
+
+      px(bx - 4, topY - 1, 9, 3, outline);
+      px(bx - 3, topY, 7, 3, hair);
+      px(bx - 2, topY, 4, 1, hairHi);
+      px(bx + 2, topY + 2, 3, 5, hair);
+
+      px(bx - 2, topY + 4, 1, 2, outline);
+      px(bx + 1, topY + 4, 1, 2, outline);
+
+      drawMinecraftNameTag(ctx, bx, topY - 3, CONFIG.senderName);
+    }
+
+    function drawGirlCharacter(cx, cy) {
+      const gx = Math.round(cx + player.x);
+      const gy = Math.round(cy + player.y);
+
+      const legStep = (player.moving && !player.sitting) ? Math.round(Math.sin(player.walkPhase) * 1) : 0;
+
+      const outline = '#1b1613';
+      const hair = '#1c1819';
+      const hairHi = '#3b363b';
+      const skin = '#cf9468';
+      const skinShade = '#b3794f';
+      const topBlack = '#262529';
+      const topShade = '#171619';
+      const pants = '#384354';
+      const glassTop = '#181414';
+      const glassBot = '#b8947b';
+      const silver = '#dce2eb';
+
+      ctx.fillStyle = 'rgba(43, 33, 26, 0.28)';
+      ctx.fillRect(gx - 5, gy - 1, 11, 2);
+
+      if (player.targetPos) {
+        const tx = Math.round(cx + player.targetPos.x);
+        const ty = Math.round(cy + player.targetPos.y);
+        const r = Math.round((timeSec * 8) % 3) + 1;
+        px(tx - r, ty, 1, 1, '#fffaf0');
+        px(tx + r, ty, 1, 1, '#fffaf0');
+        px(tx, ty - r, 1, 1, '#fffaf0');
+        px(tx, ty + r, 1, 1, '#fffaf0');
+      }
+
+      const sitOffset = player.sitting ? 2 : 0;
+      const topY = gy - 19 + sitOffset;
+
+      if (player.dir === 'down' || player.dir === 'up') {
+        px(gx - 5, topY + 1, 11, 12, outline);
+        px(gx - 4, topY + 2, 9, 11, hair);
+        px(gx - 3, topY + 13, 7, 2, hair);
+      } else if (player.dir === 'left') {
+        px(gx - 1, topY + 1, 6, 13, outline);
+        px(gx - 1, topY + 2, 5, 12, hair);
+        px(gx + 1, topY + 12, 3, 3, hair);
+      } else if (player.dir === 'right') {
+        px(gx - 4, topY + 1, 6, 13, outline);
+        px(gx - 3, topY + 2, 5, 12, hair);
+        px(gx - 3, topY + 12, 3, 3, hair);
+      }
+
+      if (player.sitting) {
+        px(gx - 3, gy - 3, 3, 2, pants);
+        px(gx + 1, gy - 3, 3, 2, pants);
+        px(gx - 3, gy - 1, 3, 1, outline);
+        px(gx + 1, gy - 1, 3, 1, outline);
+      } else if (player.dir === 'down' || player.dir === 'up') {
+        px(gx - 3, gy - 1 + (legStep > 0 ? -1 : 0), 3, 1, outline);
+        px(gx + 1, gy - 1 + (legStep < 0 ? -1 : 0), 3, 1, outline);
+        px(gx - 3, gy - 5 + (legStep > 0 ? -1 : 0), 3, 4, pants);
+        px(gx + 1, gy - 5 + (legStep < 0 ? -1 : 0), 3, 4, pants);
+      } else {
+        px(gx - 2 + legStep, gy - 5, 3, 4, pants);
+        px(gx - 2 - legStep, gy - 5, 3, 4, pants);
+        px(gx - 2 + legStep, gy - 1, 3, 1, outline);
+      }
+
+      px(gx - 3, topY + 9, 7, 5, topBlack);
+      px(gx - 3, topY + 13, 7, 1, topShade);
+
+      if (player.dir === 'down') {
+        px(gx - 1, topY + 9, 3, 1, skin);
+        px(gx - 4, topY + 9, 1, 3, topBlack);
+        px(gx - 4, topY + 12, 1, 1, silver);
+        px(gx - 4, topY + 13, 1, 1, skin);
+        px(gx + 4, topY + 9, 1, 4, topBlack);
+        px(gx + 4, topY + 13, 1, 1, skin);
+      } else if (player.dir === 'up') {
+        px(gx - 4, topY + 9, 1, 4, topBlack);
+        px(gx + 4, topY + 9, 1, 4, topBlack);
+      } else {
+        px(gx - 1, topY + 9, 3, 4, topBlack);
+        px(gx - 1, topY + 13, 3, 1, skin);
+      }
+
+      px(gx - 4, topY + 1, 9, 8, outline);
+      px(gx - 3, topY + 2, 7, 6, skin);
+      px(gx - 3, topY + 7, 7, 1, skinShade);
+
+      px(gx - 4, topY - 1, 9, 3, outline);
+      px(gx - 3, topY, 7, 2, hair);
+      px(gx - 2, topY, 4, 1, hairHi);
+
+      if (player.dir === 'down') {
+        px(gx - 3, topY + 2, 2, 1, hair);
+        px(gx + 2, topY + 2, 2, 1, hair);
+        px(gx - 4, topY + 2, 1, 11, hair);
+        px(gx + 4, topY + 2, 1, 10, hair);
+
+        px(gx - 3, topY + 4, 3, 1, glassTop);
+        px(gx + 1, topY + 4, 3, 1, glassTop);
+        px(gx - 3, topY + 5, 3, 1, glassBot);
+        px(gx + 1, topY + 5, 3, 1, glassBot);
+      } else if (player.dir === 'up') {
+        px(gx - 4, topY + 1, 9, 12, hair);
+        px(gx - 2, topY + 3, 5, 1, hairHi);
+      } else if (player.dir === 'left') {
+        px(gx - 1, topY + 1, 5, 12, hair);
+        px(gx - 3, topY + 4, 2, 1, glassTop);
+        px(gx - 3, topY + 5, 2, 1, glassBot);
+      } else if (player.dir === 'right') {
+        px(gx - 3, topY + 1, 5, 12, hair);
+        px(gx + 2, topY + 4, 2, 1, glassTop);
+        px(gx + 2, topY + 5, 2, 1, glassBot);
+      }
+
+      if (started) {
+        drawMinecraftNameTag(ctx, gx, topY - 3, CONFIG.recipientName);
+      }
+    }
+
+    function drawParticlesAndLanterns(cx, cy) {
+      for (let b = 0; b < 2; b++) {
+        const ang = timeSec * (1.2 + b * 0.3) + b * 3;
+        const bx = cx + 22 + Math.cos(ang) * 16;
+        const by = cy - 22 + Math.sin(ang * 2) * 5;
+        const flap = Math.sin(timeSec * 16 + b) > 0 ? 2 : 1;
+        px(bx - flap, by, flap, 2, '#fffaf0');
+        px(bx + 1, by, flap, 2, '#fffaf0');
+      }
+
+      if (player.sitting && Math.random() < 0.08) {
+        petals.push({
+          x: -54 + (Math.random() - 0.5) * 32,
+          y: -58,
+          vx: 0.18 + Math.random() * 0.25,
+          vy: 0.25 + Math.random() * 0.2,
+          col: Math.random() > 0.4 ? '#f2cbc4' : '#e8b6ad',
+          life: 1.4
+        });
+      }
+
+      if (isNight) {
+        fireflies.forEach((f, idx) => {
+          const glow = Math.sin(timeSec * 3 + f.phase);
+          if (glow > 0) {
+            const fx = cx + f.bx + Math.sin(timeSec + idx) * 4;
+            const fy = cy + f.by + Math.cos(timeSec * 1.2 + idx) * 3;
+            px(fx, fy, 1, 1, '#ffe885');
+          }
+        });
+      }
+
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.life -= 0.015;
+        h.y -= 0.32;
+        if (h.life <= 0) {
+          hearts.splice(i, 1);
+          continue;
+        }
+        const hx = Math.round(cx + h.x);
+        const hy = Math.round(cy + h.y);
+        px(hx - 2, hy, 2, 2, '#e06363');
+        px(hx + 1, hy, 2, 2, '#e06363');
+        px(hx - 1, hy + 1, 3, 2, '#e06363');
+        px(hx, hy + 3, 1, 1, '#e06363');
+      }
+
+      for (let i = petals.length - 1; i >= 0; i--) {
+        const p = petals[i];
+        p.life -= 0.01;
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.life <= 0) {
+          petals.splice(i, 1);
+          continue;
+        }
+        px(cx + p.x, cy + p.y, 2, 2, p.col);
+      }
+
+      for (let i = lanterns.length - 1; i >= 0; i--) {
+        const l = lanterns[i];
+        l.y -= l.vy;
+        l.x += Math.sin(timeSec * 1.5 + l.phase) * 0.12;
+        if (cy + l.y < -65) {
+          lanterns.splice(i, 1);
+          continue;
+        }
+        const lx = Math.round(cx + l.x);
+        const ly = Math.round(cy + l.y);
+        const w = l.hero ? 12 : 6;
+        const h = l.hero ? 15 : 8;
+
+        ctx.fillStyle = 'rgba(255, 208, 120, 0.22)';
+        ctx.fillRect(lx - w, ly - h, w * 2, h * 2);
+
+        px(lx - w / 2, ly - h / 2, w, h, '#ffd584');
+        px(lx - w / 2, ly - h / 2, w, 2, '#c4533b');
+        px(lx - 1, ly + h / 2 - 3, 2, 2, '#ffffff');
+
+        if (l.hero && l.wishText) {
+          ctx.font = '7px "Silkscreen", monospace';
+          const shortText = l.wishText.length > 34 ? l.wishText.slice(0, 34) + '...' : l.wishText;
+          const tw = Math.ceil(ctx.measureText(shortText).width);
+          const bx = Math.max(4, Math.min(VW - tw - 10, Math.round(lx - tw / 2 - 3)));
+          const by = ly - h / 2 - 14;
+
+          ctx.fillStyle = 'rgba(43, 33, 26, 0.78)';
+          ctx.fillRect(bx, by, tw + 6, 11);
+          ctx.strokeStyle = '#ffd584';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx + 0.5, by + 0.5, tw + 5, 10);
+
+          ctx.fillStyle = '#fffaf0';
+          ctx.fillText(shortText, bx + 3, by + 8);
+        }
+      }
+    }
+
+    function drawInteractiveHints(cx, cy) {
+      if (!started) return;
+      const pulse = Math.sin(timeSec * 4) > 0;
+      if (!pulse) return;
+
+      HOTSPOTS.forEach(spot => {
+        if (spot.type === 'landmark' && !visited.has(spot.id)) {
+          const sx = cx + spot.x;
+          const sy = cy + spot.y - spot.h / 2 - 5;
+          px(sx, sy - 2, 1, 5, '#fffaf0');
+          px(sx - 2, sy, 5, 1, '#fffaf0');
+        }
+      });
+    }
+
+    function updatePlayerAndCamera(dt) {
+      if (!started || isAnyModalOpen()) {
+        player.moving = false;
+        return;
+      }
+
+      const speed = 34 * dt;
+      let dx = 0;
+      let dy = 0;
+
+      if (keysHeld.up) dy -= 1;
+      if (keysHeld.down) dy += 1;
+      if (keysHeld.left) dx -= 1;
+      if (keysHeld.right) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        player.sitting = false;
+        player.targetPos = null;
+        player.pendingSpot = null;
+        const len = Math.hypot(dx, dy);
+        dx = (dx / len) * speed;
+        dy = (dy / len) * speed;
+      } else if (player.targetPos) {
+        player.sitting = false;
+        const tx = player.targetPos.x - player.x;
+        const ty = player.targetPos.y - player.y;
+        const dist = Math.hypot(tx, ty);
+        if (dist <= 2.2) {
+          player.x = player.targetPos.x;
+          player.y = player.targetPos.y;
+          player.targetPos = null;
+
+          if (player.pendingSpot) {
+            const spotToOpen = player.pendingSpot;
+            player.pendingSpot = null;
+            handleSpotClick(spotToOpen);
+          }
+        } else {
+          dx = (tx / dist) * speed;
+          dy = (ty / dist) * speed;
+        }
+      }
+
+      if (dx !== 0 || dy !== 0) {
+        player.moving = true;
+        player.walkPhase += dt * 9;
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+          player.dir = dx < 0 ? 'left' : 'right';
+        } else {
+          player.dir = dy < 0 ? 'up' : 'down';
+        }
+
+        const nextX = player.x + dx;
+        const nextY = player.y + dy;
+
+        if (canWalkAt(nextX, nextY)) {
+          player.x = nextX;
+          player.y = nextY;
+        } else if (canWalkAt(nextX, player.y)) {
+          player.x = nextX;
+        } else if (canWalkAt(player.x, nextY)) {
+          player.y = nextY;
+        } else {
+          player.targetPos = null;
+          player.pendingSpot = null;
+        }
+
+        player.stepSoundCooldown -= dt;
+        if (player.stepSoundCooldown <= 0) {
+          audio.stepSound();
+          player.stepSoundCooldown = 0.28;
+        }
+      } else {
+        player.moving = false;
+      }
+
+      let closest = null;
+      let minD = 22;
+
+      if (boyfriend.active) {
+        const dBf = Math.hypot(player.x - boyfriend.standX, player.y - boyfriend.standY);
+        if (dBf < 18) {
+          closest = { id: 'boyfriend_beach', label: `Temui ${CONFIG.senderName}` };
+          minD = dBf;
+        }
+      }
+
+      if (!closest) {
+        for (const spot of HOTSPOTS) {
+          const d = Math.hypot(player.x - spot.standX, player.y - spot.standY);
+          if (d < minD) {
+            minD = d;
+            closest = spot;
+          }
+        }
+      }
+
+      nearbySpot = closest;
+      const interactBtn = document.getElementById('interact-btn');
+      if (nearbySpot) {
+        interactBtn.classList.remove('hidden');
+        interactBtn.textContent = `[!] ${nearbySpot.label}`;
+      } else {
+        interactBtn.classList.add('hidden');
+      }
+
+      const targetCamX = Math.max(-45, Math.min(45, -player.x * 0.45));
+      const targetCamY = Math.max(-28, Math.min(28, -player.y * 0.45));
+      camX += (targetCamX - camX) * 0.14;
+      camY += (targetCamY - camY) * 0.14;
+      if (Math.abs(targetCamX - camX) < 0.05) camX = targetCamX;
+      if (Math.abs(targetCamY - camY) < 0.05) camY = targetCamY;
+    }
+
+    // ==========================================
+    // STEP-BY-STEP INTERACTIVE CUTSCENE
+    // ==========================================
+    const cutCanvas = document.getElementById('cutscene-canvas');
+    const cctx = cutCanvas.getContext('2d');
+    cctx.imageSmoothingEnabled = false;
+
+    let cutsceneActive = false;
+    let cutStep = 0;
+    let cutTime = 0;
+    let cutGirlX = 48;
+    let fireworkTimer = 0;
+    const cutHearts = [];
+    const cutFireworks = [];
+
+    const CUTSCENE_STEPS = [
+      {
+        tag: "Adegan 1/3 • Tepi Pantai",
+        speaker: "Yohanes",
+        text: "Hei Abigail Vio, akhirnya semua sudut pulau kecil ini udah kamu jelajahi...",
+        btnText: "Samperin ▶"
+      },
+      {
+        tag: "Adegan 2/3 • Tepi Pantai",
+        speaker: "Yohanes",
+        text: "Sini deh... aku pengen ngucapin selamat ulang tahun langsung ke kamu.",
+        btnText: "Peluk ▶"
+      },
+      {
+        tag: "Adegan 3/3 • Pelukan Hangat",
+        speaker: "Yohanes & Abigail Vio",
+        text: "Selamat ulang tahun ke-19 ya sayang. Makasih udah bertahan sejauh ini, aku selalu di sini buat kamu ❤️",
+        btnText: "Selesai"
+      }
+    ];
+
+    function cpx(x, y, w, h, col) {
+      cctx.fillStyle = col;
+      cctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function spawnCutsceneFirework() {
+      const fx = 36 + Math.random() * 168;
+      const fy = 16 + Math.random() * 44;
+      const palettes = [
+        ['#ffd584', '#fffaf0', '#e0765e'],
+        ['#ff9eb5', '#ffe885', '#fffaf0'],
+        ['#85e0d2', '#ffd584', '#ffffff']
+      ];
+      const pal = palettes[Math.floor(Math.random() * palettes.length)];
+      const count = 16;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count;
+        const spd = 16 + Math.random() * 14;
+        cutFireworks.push({
+          x: fx,
+          y: fy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          col: pal[i % pal.length],
+          life: 1.0
+        });
+      }
+      if (audio.enabled) {
+        audio.tone(783.99 + Math.random() * 260, 0.18, 'sine', 0.025);
+      }
+    }
+
+    function updateCutsceneUI() {
+      const s = CUTSCENE_STEPS[cutStep];
+      document.getElementById('cutscene-stage-tag').textContent = s.tag;
+      document.getElementById('cutscene-speaker').textContent = s.speaker;
+      document.getElementById('cutscene-caption').textContent = s.text;
+      document.getElementById('next-cutscene-btn').textContent = s.btnText;
+      document.getElementById('cutscene-step-hint').textContent =
+        cutStep < 2 ? "Klik 'Lanjut' untuk adegan berikutnya ▶" : "Klik 'Selesai' untuk kembali ke pulau";
+    }
+
+    function openBeachCutscene() {
+      cutsceneActive = true;
+      cutStep = 0;
+      cutTime = 0;
+      cutGirlX = 48;
+      fireworkTimer = 0;
+      cutHearts.length = 0;
+      cutFireworks.length = 0;
+      updateCutsceneUI();
+      document.getElementById('cutscene-modal').classList.add('open');
+    }
+
+    function advanceBeachCutscene() {
+      if (!cutsceneActive) return;
+      if (cutStep < 2) {
+        cutStep++;
+        if (audio.enabled) audio.tone(587.33, 0.2, 'sine', 0.05);
+        if (cutStep === 2) {
+          audio.playHugMelody();
+          spawnCutsceneFirework();
+          fireworkTimer = 0.85;
+        }
+        updateCutsceneUI();
+      } else {
+        closeBeachCutscene();
+      }
+    }
+
+    function closeBeachCutscene() {
+      cutsceneActive = false;
+      document.getElementById('cutscene-modal').classList.remove('open');
+    }
+
+    function drawCutsceneBoyfriend(bx, groundY, waving, phaseTime) {
+      const outline = '#1b1613';
+      const hair = '#211d1b';
+      const hairHi = '#3d3733';
+      const skin = '#dba379';
+      const skinShade = '#bd8359';
+      const shirt = '#f5efe6';
+      const jacket = '#4d6658';
+      const jacketDark = '#374a40';
+      const pants = '#2c3442';
+
+      cctx.fillStyle = 'rgba(43, 33, 26, 0.28)';
+      cctx.fillRect(bx - 8, groundY - 1, 17, 2);
+
+      const y = groundY - 30;
+
+      cpx(bx - 6, groundY - 2, 5, 2, outline);
+      cpx(bx + 2, groundY - 2, 5, 2, outline);
+      cpx(bx - 5, groundY - 9, 4, 7, pants);
+      cpx(bx + 2, groundY - 9, 4, 7, pants);
+
+      cpx(bx - 7, y + 12, 15, 10, outline);
+      cpx(bx - 6, y + 13, 13, 8, jacket);
+      cpx(bx - 2, y + 13, 4, 8, shirt);
+      cpx(bx - 6, y + 20, 13, 1, jacketDark);
+
+      if (waving) {
+        const wv = Math.round(Math.sin(phaseTime * 6) * 1.5);
+        cpx(bx - 9, y + 9 + wv, 3, 7, outline);
+        cpx(bx - 8, y + 10 + wv, 2, 5, jacket);
+        cpx(bx - 8, y + 8 + wv, 2, 2, skin);
+      } else {
+        cpx(bx - 9, y + 12, 3, 8, outline);
+        cpx(bx - 8, y + 13, 2, 5, jacket);
+        cpx(bx - 8, y + 18, 2, 2, skin);
+      }
+      cpx(bx + 7, y + 12, 3, 8, outline);
+      cpx(bx + 7, y + 13, 2, 5, jacket);
+      cpx(bx + 7, y + 18, 2, 2, skin);
+
+      cpx(bx - 6, y + 1, 13, 11, outline);
+      cpx(bx - 5, y + 2, 11, 9, skin);
+      cpx(bx - 5, y + 10, 11, 1, skinShade);
+
+      cpx(bx - 6, y - 2, 13, 4, outline);
+      cpx(bx - 5, y - 1, 11, 4, hair);
+      cpx(bx - 3, y - 1, 6, 1, hairHi);
+      cpx(bx + 3, y + 2, 3, 7, hair);
+
+      cpx(bx - 3, y + 5, 2, 3, outline);
+      cpx(bx - 3, y + 5, 1, 1, '#ffffff');
+      cpx(bx - 2, y + 9, 3, 1, '#a86746');
+
+      drawMinecraftNameTag(cctx, bx, y - 4, CONFIG.senderName);
+    }
+
+    function drawCutsceneGirlfriend(gx, groundY, walking, phaseTime) {
+      const outline = '#1b1613';
+      const hair = '#1c1819';
+      const hairHi = '#3b363b';
+      const skin = '#cf9468';
+      const skinShade = '#b3794f';
+      const topBlack = '#262529';
+      const topShade = '#171619';
+      const pants = '#384354';
+      const glassFrame = '#181414';
+      const glassRim = '#b8947b';
+
+      const step = walking ? Math.round(Math.sin(phaseTime * 10) * 2) : 0;
+
+      cctx.fillStyle = 'rgba(43, 33, 26, 0.28)';
+      cctx.fillRect(gx - 7, groundY - 1, 15, 2);
+
+      const y = groundY - 28;
+
+      cpx(gx - 8, y + 1, 10, 20, outline);
+      cpx(gx - 7, y + 2, 8, 18, hair);
+      cpx(gx - 9, y + 15, 6, 6, hair);
+      cpx(gx - 5, y + 5, 1, 8, hairHi);
+
+      cpx(gx - 4 + step, groundY - 8, 4, 6, pants);
+      cpx(gx - 1 - step, groundY - 8, 4, 6, pants);
+      cpx(gx - 4 + step, groundY - 2, 5, 2, outline);
+      cpx(gx - 1 - step, groundY - 2, 5, 2, outline);
+
+      cpx(gx - 5, y + 11, 11, 9, outline);
+      cpx(gx - 4, y + 12, 9, 7, topBlack);
+      cpx(gx - 4, y + 18, 9, 1, topShade);
+
+      const armSwing = walking ? -step : 0;
+      cpx(gx - 1 + armSwing, y + 13, 4, 5, topBlack);
+      cpx(gx + 3 + armSwing, y + 13, 2, 2, skin);
+
+      cpx(gx - 5, y + 1, 11, 10, outline);
+      cpx(gx - 4, y + 2, 9, 8, skin);
+      cpx(gx - 4, y + 9, 9, 1, skinShade);
+
+      cpx(gx - 6, y - 2, 12, 4, outline);
+      cpx(gx - 5, y - 1, 10, 3, hair);
+      cpx(gx - 3, y - 1, 5, 1, hairHi);
+
+      cpx(gx - 2, y + 4, 3, 1, glassFrame);
+      cpx(gx + 1, y + 4, 1, 1, glassFrame);
+      cpx(gx + 2, y + 4, 3, 1, glassFrame);
+      cpx(gx - 2, y + 7, 3, 1, glassRim);
+      cpx(gx + 2, y + 7, 3, 1, glassRim);
+
+      cpx(gx - 2, y + 5, 1, 2, '#ffffff');
+      cpx(gx - 1, y + 5, 1, 2, outline);
+      cpx(gx + 2, y + 5, 1, 2, '#ffffff');
+      cpx(gx + 3, y + 5, 1, 2, outline);
+
+      cpx(gx + 1, y + 8, 2, 1, '#c95b5b');
+
+      drawMinecraftNameTag(cctx, gx, y - 4, CONFIG.recipientName);
+    }
+
+    function drawCutsceneHuggingCouple(centerX, groundY, phaseTime) {
+      const outline = '#1b1613';
+      const herHair = '#1c1819';
+      const herHairHi = '#3b363b';
+      const hisHair = '#211d1b';
+      const hisHairHi = '#3d3733';
+      const herSkin = '#cf9468';
+      const hisSkin = '#dba379';
+      const topBlack = '#262529';
+      const herPants = '#384354';
+      const jacket = '#4d6658';
+      const hisPants = '#2c3442';
+      const glassFrame = '#181414';
+      const glassRim = '#b8947b';
+
+      const sway = Math.round(Math.sin(phaseTime * 2.5) * 0.6);
+
+      cctx.fillStyle = 'rgba(43, 33, 26, 0.3)';
+      cctx.fillRect(centerX - 14, groundY - 1, 30, 2);
+
+      const bx = centerX + 7;
+      const gx = centerX - 7;
+      const hisY = groundY - 30;
+      const herY = groundY - 27;
+
+      cpx(bx - 3, groundY - 9, 4, 7, hisPants);
+      cpx(bx + 2, groundY - 9, 4, 7, hisPants);
+      cpx(bx - 4, groundY - 2, 5, 2, outline);
+      cpx(bx + 2, groundY - 2, 5, 2, outline);
+
+      cpx(gx - 4, groundY - 8, 4, 6, herPants);
+      cpx(gx + 1, groundY - 8, 4, 6, herPants);
+      cpx(gx - 5, groundY - 2, 5, 2, outline);
+      cpx(gx + 1, groundY - 2, 5, 2, outline);
+
+      cpx(bx - 5, hisY + 12, 12, 10, outline);
+      cpx(bx - 4, hisY + 13, 10, 8, jacket);
+
+      cpx(bx - 5, hisY + 1, 12, 11, outline);
+      cpx(bx - 4, hisY + 2, 10, 9, hisSkin);
+      cpx(bx - 5, hisY - 2, 12, 4, outline);
+      cpx(bx - 4, hisY - 1, 10, 4, hisHair);
+      cpx(bx - 2, hisY - 1, 5, 1, hisHairHi);
+      cpx(bx + 3, hisY + 2, 3, 7, hisHair);
+      cpx(bx - 2, hisY + 6, 3, 1, outline);
+      cpx(bx - 1, hisY + 9, 2, 1, '#a86746');
+
+      cpx(gx - 9 + sway, herY + 1, 10, 20, outline);
+      cpx(gx - 8 + sway, herY + 2, 8, 18, herHair);
+      cpx(gx - 10 + sway, herY + 15, 6, 6, herHair);
+      cpx(gx - 6 + sway, herY + 5, 1, 8, herHairHi);
+
+      cpx(gx - 4, herY + 11, 10, 9, outline);
+      cpx(gx - 3, herY + 12, 8, 7, topBlack);
+
+      cpx(gx - 5, herY + 1, 10, 10, outline);
+      cpx(gx - 4, herY + 2, 8, 8, herSkin);
+      cpx(gx - 6, herY - 2, 11, 4, outline);
+      cpx(gx - 5, herY - 1, 9, 3, herHair);
+
+      cpx(gx - 2, herY + 4, 2, 1, glassFrame);
+      cpx(gx, herY + 4, 1, 1, glassFrame);
+      cpx(gx + 1, herY + 4, 3, 1, glassFrame);
+      cpx(gx - 2, herY + 6, 2, 1, outline);
+      cpx(gx + 1, herY + 6, 3, 1, outline);
+      cpx(gx - 2, herY + 7, 2, 1, glassRim);
+      cpx(gx + 1, herY + 7, 3, 1, glassRim);
+      cpx(gx, herY + 8, 2, 1, '#c95b5b');
+
+      cpx(gx + 1, herY + 14, 10, 3, outline);
+      cpx(gx + 1, herY + 14, 9, 2, topBlack);
+      cpx(gx + 10, herY + 14, 2, 2, herSkin);
+
+      cpx(bx - 10, hisY + 12, 11, 4, outline);
+      cpx(bx - 9, hisY + 13, 10, 2, jacket);
+      cpx(bx - 11, hisY + 13, 2, 3, hisSkin);
+
+      drawMinecraftNameTag(cctx, centerX, hisY - 4, `${CONFIG.recipientName} & ${CONFIG.senderName}`);
+    }
+
+    function renderCutscene(dt) {
+      if (!cutsceneActive) return;
+      cutTime += dt;
+
+      const W = 240;
+      const H = 150;
+
+      const showEvening = isNight || cutStep === 2;
+      const sky = showEvening
+        ? ['#131c2e', '#1c2b47', '#293f66']
+        : ['#d8e6ed', '#f2dfd0', '#f7cfa8'];
+      cpx(0, 0, W, 30, sky[0]);
+      cpx(0, 30, W, 28, sky[1]);
+      cpx(0, 58, W, 26, sky[2]);
+
+      if (!showEvening) {
+        cpx(176, 44, 18, 18, '#fff6e3');
+        cpx(178, 42, 14, 22, '#fff6e3');
+        cpx(174, 46, 22, 14, '#fff6e3');
+      } else {
+        cpx(178, 18, 14, 14, '#f7ebd2');
+        cpx(183, 18, 10, 10, sky[0]);
+        const starPts = [[24, 16], [58, 26], [92, 13], [134, 22], [210, 15], [148, 38]];
+        starPts.forEach(([sx, sy], i) => {
+          if (Math.sin(cutTime * 3 + i) > -0.2) cpx(sx, sy, 1, 1, '#fffaf0');
+        });
+      }
+
+      for (let i = cutFireworks.length - 1; i >= 0; i--) {
+        const fw = cutFireworks[i];
+        fw.x += fw.vx * dt;
+        fw.y += fw.vy * dt;
+        fw.vy += 12 * dt;
+        fw.life -= dt * 0.95;
+        if (fw.life <= 0) {
+          cutFireworks.splice(i, 1);
+          continue;
+        }
+        cpx(fw.x, fw.y, fw.life > 0.5 ? 2 : 1, fw.life > 0.5 ? 2 : 1, fw.col);
+      }
+
+      cpx(0, 82, W, 24, showEvening ? '#214559' : '#5ca3aa');
+      const waveShift = Math.round(Math.sin(cutTime * 2.2) * 3);
+      for (let wx = 12; wx < W - 12; wx += 36) {
+        cpx(wx + waveShift, 90, 14, 1, showEvening ? '#3d6f8a' : '#96d1d6');
+        cpx(wx - waveShift + 12, 98, 11, 1, showEvening ? '#3d6f8a' : '#96d1d6');
+      }
+
+      const foam = Math.round(Math.sin(cutTime * 2.5) * 1);
+      cpx(0, 103 + foam, W, 3, showEvening ? '#4c7b8f' : '#e8f4f2');
+      cpx(0, 106, W, 44, showEvening ? '#b59d79' : '#ebd2a9');
+      cpx(0, 134, W, 16, showEvening ? '#9e8664' : '#dec090');
+
+      const crY = 128 - Math.abs(Math.round(Math.sin(cutTime * 6) * 1));
+      cpx(206, crY, 8, 4, '#c9563c');
+      cpx(207, crY - 2, 1, 2, '#2b211a');
+      cpx(212, crY - 2, 1, 2, '#2b211a');
+      cpx(204, crY - 1, 2, 2, '#c9563c');
+      cpx(214, crY - 1, 2, 2, '#c9563c');
+
+      const bfX = 152;
+      const groundY = 124;
+
+      if (cutStep === 0) {
+        drawCutsceneBoyfriend(bfX, groundY, true, cutTime);
+        drawCutsceneGirlfriend(48, groundY, false, cutTime);
+      } else if (cutStep === 1) {
+        const targetX = bfX - 20;
+        let walking = false;
+        if (cutGirlX < targetX) {
+          cutGirlX = Math.min(targetX, cutGirlX + 52 * dt);
+          walking = true;
+        }
+        drawCutsceneBoyfriend(bfX, groundY, !walking, cutTime);
+        drawCutsceneGirlfriend(Math.round(cutGirlX), groundY, walking, cutTime);
+      } else {
+        const centerX = bfX - 10;
+        fireworkTimer -= dt;
+        if (fireworkTimer <= 0) {
+          spawnCutsceneFirework();
+          fireworkTimer = 1.1 + Math.random() * 0.7;
+        }
+
+        if (Math.random() < 0.14) {
+          cutHearts.push({
+            x: centerX + (Math.random() - 0.5) * 34,
+            y: groundY - 34,
+            vy: 0.35 + Math.random() * 0.25,
+            life: 1.0
+          });
+        }
+        drawCutsceneHuggingCouple(centerX, groundY, cutTime);
+      }
+
+      for (let i = cutHearts.length - 1; i >= 0; i--) {
+        const h = cutHearts[i];
+        h.y -= h.vy;
+        h.life -= 0.012;
+        if (h.life <= 0) {
+          cutHearts.splice(i, 1);
+          continue;
+        }
+        const hx = Math.round(h.x);
+        const hy = Math.round(h.y);
+        cpx(hx - 2, hy, 2, 2, '#e06363');
+        cpx(hx + 1, hy, 2, 2, '#e06363');
+        cpx(hx - 1, hy + 1, 3, 2, '#e06363');
+        cpx(hx, hy + 3, 1, 1, '#e06363');
+      }
+    }
+
+    function renderLoop() {
+      const dt = 0.016;
+      timeSec += dt;
+      if (catPetTimer > 0) catPetTimer -= dt;
+      if (crabWaveTimer > 0) crabWaveTimer -= dt;
+      if (musicBoxTimer > 0) musicBoxTimer -= dt;
+
+      updatePlayerAndCamera(dt);
+      renderCutscene(dt);
+
+      const cx = Math.round(VW / 2 + camX);
+      const cy = Math.round(VH / 2 + camY);
+
+      ctx.clearRect(0, 0, VW, VH);
+      drawSkyAndSea(cx, cy);
+      drawIslandBase(cx, cy);
+      drawSakuraTreeAndBench(cx, cy);
+      drawMilestone19AndLantern(cx, cy);
+      drawMusicBoxAndCapsule(cx, cy);
+      drawGardenAndPolaroids(cx, cy);
+      drawPierCatCrabAndBottle(cx, cy);
+      drawBoyfriendCharacter(cx, cy);
+      drawGirlCharacter(cx, cy);
+      drawParticlesAndLanterns(cx, cy);
+      drawInteractiveHints(cx, cy);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!started || isAnyModalOpen()) return;
+
+      const vx = e.clientX / scaleFactor;
+      const vy = e.clientY / scaleFactor;
+      const cx = VW / 2 + camX;
+      const cy = VH / 2 + camY;
+      const ix = vx - cx;
+      const iy = vy - cy;
+
+      if (boyfriend.active) {
+        if (
+          ix >= boyfriend.x - 12 &&
+          ix <= boyfriend.x + 12 &&
+          iy >= boyfriend.y - 24 &&
+          iy <= boyfriend.y + 6
+        ) {
+          const distBf = Math.hypot(player.x - boyfriend.standX, player.y - boyfriend.standY);
+          if (distBf < 18) {
+            openBeachCutscene();
+          } else {
+            player.targetPos = { x: boyfriend.standX, y: boyfriend.standY };
+            player.pendingSpot = { id: 'boyfriend_beach', label: `Temui ${CONFIG.senderName}` };
+          }
+          return;
+        }
+      }
+
+      for (const spot of HOTSPOTS) {
+        if (
+          ix >= spot.x - spot.w / 2 - 4 &&
+          ix <= spot.x + spot.w / 2 + 4 &&
+          iy >= spot.y - spot.h / 2 - 4 &&
+          iy <= spot.y + spot.h / 2 + 4
+        ) {
+          const dist = Math.hypot(player.x - spot.standX, player.y - spot.standY);
+          if (dist < 14) {
+            handleSpotClick(spot);
+          } else {
+            player.targetPos = { x: spot.standX, y: spot.standY };
+            player.pendingSpot = spot;
+          }
+          return;
+        }
+      }
+
+      const clampedX = Math.max(-72, Math.min(72, ix));
+      const clampedY = Math.max(-28, Math.min(48, iy));
+      if (canWalkAt(clampedX, clampedY)) {
+        player.targetPos = { x: clampedX, y: clampedY };
+        player.pendingSpot = null;
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (isAnyModalOpen()) {
+        if (cutsceneActive && (e.key === ' ' || e.key === 'Enter')) {
+          e.preventDefault();
+          advanceBeachCutscene();
+        }
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') keysHeld.up = true;
+      if (k === 's' || k === 'arrowdown') keysHeld.down = true;
+      if (k === 'a' || k === 'arrowleft') keysHeld.left = true;
+      if (k === 'd' || k === 'arrowright') keysHeld.right = true;
+      if ((k === ' ' || k === 'enter' || k === 'e') && nearbySpot) {
+        e.preventDefault();
+        handleSpotClick(nearbySpot);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') keysHeld.up = false;
+      if (k === 's' || k === 'arrowdown') keysHeld.down = false;
+      if (k === 'a' || k === 'arrowleft') keysHeld.left = false;
+      if (k === 'd' || k === 'arrowright') keysHeld.right = false;
+    });
+
+    const dpadZone = document.getElementById('dpad-zone');
+    const dpadButtons = Array.from(document.querySelectorAll('.dpad-btn[data-dir]'));
+
+    function clearDpadState() {
+      keysHeld.up = false;
+      keysHeld.down = false;
+      keysHeld.left = false;
+      keysHeld.right = false;
+      dpadButtons.forEach(b => b.classList.remove('pressed'));
+    }
+
+    function updateDpadFromPoint(clientX, clientY) {
+      clearDpadState();
+      const el = document.elementFromPoint(clientX, clientY);
+      if (el && el.classList.contains('dpad-btn') && el.dataset.dir) {
+        const dir = el.dataset.dir;
+        keysHeld[dir] = true;
+        el.classList.add('pressed');
+      }
+    }
+
+    dpadZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dpadZone.setPointerCapture(e.pointerId);
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+
+    dpadZone.addEventListener('pointermove', (e) => {
+      if (!dpadZone.hasPointerCapture(e.pointerId)) return;
+      e.preventDefault();
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+
+    dpadZone.addEventListener('pointerup', (e) => {
+      if (dpadZone.hasPointerCapture(e.pointerId)) {
+        dpadZone.releasePointerCapture(e.pointerId);
+      }
+      clearDpadState();
+    });
+
+    dpadZone.addEventListener('pointercancel', clearDpadState);
+
+    document.getElementById('interact-btn').addEventListener('click', () => {
+      if (nearbySpot) handleSpotClick(nearbySpot);
+    });
+
+    function handleSpotClick(spot) {
+      if (spot.id === 'boyfriend_beach') {
+        openBeachCutscene();
+        return;
+      }
+
+      if (spot.id === 'sakura_bench') {
+        player.x = -34;
+        player.y = -4;
+        player.dir = 'down';
+        player.sitting = true;
+        if (audio.enabled) audio.tone(659.25, 0.3, 'sine', 0.05);
+        for (let i = 0; i < 10; i++) {
+          petals.push({
+            x: -54 + (Math.random() - 0.5) * 32,
+            y: -56 + (Math.random() - 0.5) * 10,
+            vx: 0.22 + Math.random() * 0.28,
+            vy: 0.24 + Math.random() * 0.22,
+            col: i % 2 === 0 ? '#f2cbc4' : '#e8b6ad',
+            life: 1.4
+          });
+        }
+        showRpgToast("Abigail Vio duduk sebentar di bangku kayu bawah pohon sakura...", 4500);
+        return;
+      }
+
+      if (spot.id === 'pier_cat') {
+        catPetTimer = 1.6;
+        audio.meow();
+        for (let i = 0; i < 4; i++) {
+          hearts.push({
+            x: -36 + (Math.random() - 0.5) * 10,
+            y: 34 - i * 3,
+            life: 1.0
+          });
+        }
+      } else if (spot.id === 'cove_crab') {
+        crabWaveTimer = 1.3;
+        if (audio.enabled) audio.tone(659.25, 0.2, 'triangle', 0.06);
+      } else if (spot.id === 'garden') {
+        const cols = ['#fffaf0', '#e89b90', '#f5cf98', '#d8b0c8'];
+        for (let i = 0; i < 14; i++) {
+          petals.push({
+            x: 24 + (Math.random() - 0.5) * 26,
+            y: -16 + (Math.random() - 0.5) * 12,
+            vx: 0.25 + Math.random() * 0.4,
+            vy: -0.2 + Math.random() * 0.35,
+            col: cols[i % cols.length],
+            life: 1.0
+          });
+        }
+      } else if (spot.id === 'musicbox') {
+        musicBoxTimer = 15.0;
+        audio.playHbd(() => { musicBoxTimer = 0; });
+        return;
+      } else if (spot.type === 'polaroid') {
+        openPolaroid(spot.idx);
+        return;
+      }
+
+      if (spot.type === 'landmark') {
+        openLandmark(spot.id);
+      }
+    }
+
+    function openClueModal() {
+      const listEl = document.getElementById('clue-list');
+      listEl.innerHTML = '';
+
+      CONFIG.landmarks.forEach(item => {
+        const isFound = visited.has(item.id);
+        const li = document.createElement('li');
+        li.className = 'clue-item' + (isFound ? ' found' : '');
+        li.innerHTML = `
+          <span class="clue-check">${isFound ? '[v]' : '[ ]'}</span>
+          <div>
+            <strong>${item.num}. ${item.label}</strong><br/>
+            <span>${item.clue}</span>
+          </div>
+        `;
+        listEl.appendChild(li);
+      });
+
+      document.getElementById('clue-progress-summary').textContent =
+        `${visited.size} dari ${CONFIG.landmarks.length} terbuka`;
+      document.getElementById('clue-modal').classList.add('open');
+    }
+
+    function openLandmark(id) {
+      const data = CONFIG.landmarks.find(l => l.id === id);
+      if (!data) return;
+
+      if (audio.enabled) audio.tone(587.33, 0.22, 'sine', 0.05);
+
+      if (!visited.has(id)) {
+        visited.add(id);
+        document.getElementById('progress-btn').textContent = `${visited.size}/${CONFIG.landmarks.length} ditemukan ▼`;
+        if (visited.size >= CONFIG.landmarks.length) {
+          document.getElementById('final-letter-btn').classList.remove('hidden');
+          showRpgToast("7/7 sudut ditemukan! Tombol 'Baca Surat Utama' sekarang terbuka di kanan bawah.", 7500);
+        }
+      }
+
+      if (data.isCapsuleTrigger) {
+        document.getElementById('capsule-modal').classList.add('open');
+        return;
+      }
+
+      document.getElementById('modal-badge').textContent = data.badge;
+      document.getElementById('modal-title').textContent = data.title;
+      document.getElementById('modal-body').textContent = data.body;
+      document.getElementById('modal-footer-note').textContent = data.footer || '';
+
+      const vBox = document.getElementById('modal-voucher-box');
+      if (data.voucher) {
+        document.getElementById('modal-voucher-text').textContent = data.voucher;
+        vBox.classList.remove('hidden');
+      } else {
+        vBox.classList.add('hidden');
+      }
+
+      document.getElementById('message-modal').classList.add('open');
+    }
+
+    function openPolaroid(idx) {
+      const p = CONFIG.polaroids[idx];
+      if (!p) return;
+      if (audio.enabled) audio.tone(523.25, 0.2, 'sine', 0.05);
+
+      const imgEl = document.getElementById('polaroid-img');
+      const customSrc = (p.image || '').trim();
+
+      if (customSrc) {
+        imgEl.classList.add('custom-photo');
+        imgEl.onerror = () => {
+          imgEl.onerror = null;
+          imgEl.classList.remove('custom-photo');
+          imgEl.src = generatePixelPolaroidUrl(p.presetType);
+        };
+        imgEl.src = customSrc;
+      } else {
+        imgEl.onerror = null;
+        imgEl.classList.remove('custom-photo');
+        imgEl.src = generatePixelPolaroidUrl(p.presetType);
+      }
+
+      document.getElementById('polaroid-date').textContent = p.date;
+      document.getElementById('polaroid-caption').textContent = p.caption;
+      document.getElementById('polaroid-modal').classList.add('open');
+    }
+
+    function launchLanterns(wishText) {
+      isNight = true;
+      document.getElementById('time-toggle-btn').textContent = 'Malam';
+
+      lanterns.push({
+        x: player.x,
+        y: player.y - 10,
+        vy: 0.24,
+        phase: 0,
+        hero: true,
+        wishText: wishText
+      });
+
+      for (let i = 0; i < 14; i++) {
+        lanterns.push({
+          x: (Math.random() - 0.5) * 180,
+          y: 20 + Math.random() * 60,
+          vy: 0.22 + Math.random() * 0.2,
+          phase: Math.random() * 6,
+          hero: false,
+          wishText: ''
+        });
+      }
+
+      if (audio.enabled) {
+        audio.tone(523.25, 0.3, 'sine', 0.06);
+        setTimeout(() => audio.tone(659.25, 0.3, 'sine', 0.06), 220);
+        setTimeout(() => audio.tone(783.99, 0.45, 'sine', 0.07), 440);
+      }
+    }
+
+    function downloadCapsulePng() {
+      const msg = document.getElementById('capsule-input').value.trim() ||
+        "Semoga di umur 20 tahun nanti, semua hal baik yang aku semogakan hari ini sudah tercapai.";
+
+      const c = document.createElement('canvas');
+      c.width = 720;
+      c.height = 900;
+      const g = c.getContext('2d');
+
+      g.fillStyle = '#f7f1e3';
+      g.fillRect(0, 0, 720, 900);
+      g.strokeStyle = '#2b211a';
+      g.lineWidth = 8;
+      g.strokeRect(28, 28, 664, 844);
+
+      g.fillStyle = '#c4533b';
+      g.font = 'bold 20px monospace';
+      g.fillText('SURAT BUAT TAHUN DEPAN • LV.19', 64, 92);
+
+      g.fillStyle = '#6b5a4c';
+      g.font = '18px monospace';
+      g.fillText(`Ditulis ${getFormattedIndonesianDate(0)} -> ${getFormattedIndonesianDate(1)}`, 64, 126);
+
+      g.fillStyle = '#2b211a';
+      g.font = 'bold 28px monospace';
+      g.fillText('Buat Abigail Vio di Umur 20,', 64, 195);
+
+      g.font = '24px monospace';
+      const words = msg.split(/\s+/);
+      let line = '';
+      let y = 250;
+      for (const w of words) {
+        const test = line + w + ' ';
+        if (g.measureText(test).width > 580 && line) {
+          g.fillText(line, 64, y);
+          line = w + ' ';
+          y += 38;
+        } else {
+          line = test;
+        }
+      }
+      g.fillText(line, 64, y);
+
+      g.fillStyle = '#4d7352';
+      g.font = '18px monospace';
+      g.fillText('Disimpan dari Pulau Ulang Tahun ke-19.', 64, 820);
+
+      const link = document.createElement('a');
+      link.download = 'Surat-Tahun-Depan-19.png';
+      link.href = c.toDataURL('image/png');
+      link.click();
+    }
+
+    function openFinalLetterModal() {
+      document.getElementById('rpg-toast').classList.add('hidden');
+      document.getElementById('modal-badge').textContent = CONFIG.finalLetter.badge;
+      document.getElementById('modal-title').textContent = CONFIG.finalLetter.title;
+      document.getElementById('modal-body').textContent = CONFIG.finalLetter.body;
+      document.getElementById('modal-footer-note').textContent = CONFIG.finalLetter.footer;
+      document.getElementById('modal-voucher-box').classList.add('hidden');
+      document.getElementById('message-modal').classList.add('open');
+    }
+
+    function spawnBoyfriendAtBeach() {
+      if (boyfriend.active) return;
+      boyfriend.active = true;
+      showRpgToast(`${CONFIG.senderName} menunggumu di tepi pantai sebelah kanan...`, 8000);
+      if (audio.enabled) {
+        audio.tone(523.25, 0.25, 'sine', 0.06);
+        setTimeout(() => audio.tone(659.25, 0.35, 'sine', 0.06), 180);
+      }
+      for (let i = 0; i < 5; i++) {
+        hearts.push({
+          x: boyfriend.x + (Math.random() - 0.5) * 14,
+          y: boyfriend.y - 18 - i * 3,
+          life: 1.2
+        });
+      }
+    }
+
+    function handleMessageModalDismiss() {
+      const cur = document.getElementById('modal-badge').textContent;
+      document.getElementById('message-modal').classList.remove('open');
+
+      if (cur === CONFIG.finalLetter.badge) {
+        spawnBoyfriendAtBeach();
+      }
+    }
+
+    document.getElementById('intro-title').textContent = CONFIG.introTitle;
+    document.getElementById('intro-subtitle').textContent = CONFIG.introSubtitle;
+    document.getElementById('capsule-date-stamp').textContent = getFormattedIndonesianDate(0);
+
+    try {
+      const saved = localStorage.getItem('island19_time_capsule_2027');
+      if (saved) {
+        document.getElementById('capsule-input').value = saved;
+        document.getElementById('capsule-saved-status').textContent = 'Sudah disimpan ✓';
+      }
+    } catch (e) {}
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      started = true;
+      audio.startLoop();
+      document.getElementById('audio-toggle-btn').textContent = 'Suara: On';
+      document.getElementById('intro-overlay').classList.add('hidden');
+      document.getElementById('hud-top').classList.add('visible');
+      document.getElementById('hud-bottom').classList.add('visible');
+    });
+
+    document.getElementById('progress-btn').addEventListener('click', () => {
+      if (audio.enabled) audio.tone(523.25, 0.18, 'sine', 0.05);
+      openClueModal();
+    });
+
+    document.getElementById('close-clue-btn').addEventListener('click', () => {
+      document.getElementById('clue-modal').classList.remove('open');
+    });
+
+    document.getElementById('ok-clue-btn').addEventListener('click', () => {
+      document.getElementById('clue-modal').classList.remove('open');
+    });
+
+    document.getElementById('time-toggle-btn').addEventListener('click', () => {
+      isNight = !isNight;
+      document.getElementById('time-toggle-btn').textContent = isNight ? 'Malam' : 'Sore';
+      if (audio.enabled) audio.tone(isNight ? 440 : 523.25, 0.2, 'sine', 0.05);
+    });
+
+    document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+      const on = audio.toggle();
+      document.getElementById('audio-toggle-btn').textContent = on ? 'Suara: On' : 'Suara: Off';
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', handleMessageModalDismiss);
+    document.getElementById('next-modal-btn').addEventListener('click', handleMessageModalDismiss);
+
+    document.getElementById('final-letter-btn').addEventListener('click', openFinalLetterModal);
+
+    document.getElementById('next-cutscene-btn').addEventListener('click', advanceBeachCutscene);
+    document.getElementById('cutscene-dialogue-click').addEventListener('click', advanceBeachCutscene);
+    document.getElementById('cutscene-stage-click').addEventListener('click', advanceBeachCutscene);
+    document.getElementById('restart-cutscene-btn').addEventListener('click', openBeachCutscene);
+    document.getElementById('close-cutscene-btn').addEventListener('click', closeBeachCutscene);
+
+    document.getElementById('close-polaroid-btn').addEventListener('click', () => {
+      document.getElementById('polaroid-modal').classList.remove('open');
+    });
+
+    document.getElementById('open-lantern-btn').addEventListener('click', () => {
+      document.getElementById('lantern-modal').classList.add('open');
+    });
+
+    document.getElementById('close-lantern-btn').addEventListener('click', () => {
+      document.getElementById('lantern-modal').classList.remove('open');
+    });
+
+    document.getElementById('wish-input').addEventListener('input', (e) => {
+      document.getElementById('wish-char-count').textContent = e.target.value.length;
+    });
+
+    document.getElementById('release-lantern-btn').addEventListener('click', () => {
+      const wishVal = document.getElementById('wish-input').value.trim();
+      document.getElementById('lantern-modal').classList.remove('open');
+      launchLanterns(wishVal);
+      if (wishVal) {
+        showRpgToast("Lentera dan harapanmu terbang perlahan ke langit malam...", 4500);
+      }
+    });
+
+    document.getElementById('close-capsule-btn').addEventListener('click', () => {
+      document.getElementById('capsule-modal').classList.remove('open');
+    });
+
+    document.getElementById('save-capsule-btn').addEventListener('click', () => {
+      const val = document.getElementById('capsule-input').value.trim();
+      if (!val) return;
+      try {
+        localStorage.setItem('island19_time_capsule_2027', val);
+      } catch (e) {}
+      document.getElementById('capsule-saved-status').textContent = 'Sudah disimpan ✓';
+    });
+
+    document.getElementById('download-capsule-btn').addEventListener('click', downloadCapsulePng);
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    initAmbient();
+    renderLoop();
+  </script>
+</body>
+</html>
